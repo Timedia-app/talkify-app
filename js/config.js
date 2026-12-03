@@ -18,7 +18,9 @@ export const CONFIG = {
   centerName: "Talkify",
   respName: "Houda",    // responsable classe (propriétaire des « Ads de Houda »)
   adminName: "Maddah",
-  regFee: 150,          // frais d'inscription (DH)
+  regFee: 150,             // frais d'inscription (DH)
+  cancelFee: 200,          // frais d'annulation retenus sur un remboursement
+  sessionsPerMonth: 20,    // séances dans un mois standard (valeur d'une séance = mensualité / 20)
   // Offre Talkify (règles utilisées par l'assistant d'offres)
   offer: {
     price: 950,          // mensualité officielle

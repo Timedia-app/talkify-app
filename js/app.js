@@ -356,6 +356,118 @@ async function reportPDF(kind, R, label, per) {
   else await shareOrDownload(doc.output("blob"), fname);
 }
 
+
+/* ---------- Attestations (scolarité + remboursement), recalculées chaque jour ---------- */
+const isWeekday = iso => { const d = new Date(iso + "T12:00:00").getDay(); return d >= 1 && d <= 5; };
+function weekdaysBetween(from, to) { const out = []; for (let d = from; d <= to; d = addDays(d, 1)) if (isWeekday(d)) out.push(d); return out; }
+function refundCalc(s, today = TODAY()) {
+  const pays = data.payments.filter(p => p.studentId === s.id && Number(p.amount) > 0 && p.type !== "remboursement").sort((a, b) => b.date.localeCompare(a.date));
+  const last = pays[0]; if (!last) return null;
+  let start = last.date;
+  if (last.type === "inscription" && s.startDate && s.startDate > start) start = s.startDate;
+  const end = addDays(addMonths(start, 1), -1);
+  const monthly = Number(s.monthly) || CONFIG.offer.price;
+  const per = Math.round(monthly / (CONFIG.sessionsPerMonth || 20) * 100) / 100;
+  const all = weekdaysBetween(start, end);
+  const passedDays = all.filter(d => d <= today);
+  const remaining = all.length - passedDays.length;
+  const att = data.attendance.filter(a => a.groupId === s.groupId && a.date >= start && a.date <= today);
+  const absents = att.filter(a => (a.absents || []).includes(s.id)).map(a => a.date).sort();
+  const presents = att.filter(a => (a.presents || []).includes(s.id)).map(a => a.date).sort();
+  const fee = CONFIG.cancelFee ?? 200;
+  const gross = Math.round(remaining * per * 100) / 100;
+  const refund = Math.max(0, Math.round((gross - fee) * 100) / 100);
+  return { last, start, end, monthly, per, total: all.length, passed: passedDays.length, remaining, absents, presents, unmarked: passedDays.length - absents.length - presents.length, fee, gross, refund, today };
+}
+const n2 = v => (Number(v) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ | /g, " ");
+const fmtFull = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "—";
+function attestationSheet(s) {
+  if (!s) return;
+  sheet(`<h2>Attestations</h2><div class="sub">${esc(s.name)} · ${esc(groupName(s.groupId))}</div>
+    <button class="btn pri block" id="aS" style="margin-top:14px">${ic("file", 18)} Attestation de scolarité</button>
+    <div class="sub" style="margin:6px 2px 0">L'élève suit ses cours chez Talkify (pour l'administration, le visa, le travail…)</div>
+    <button class="btn yel block" id="aR" style="margin-top:14px">${ic("file", 18)} Attestation de remboursement</button>
+    <div class="sub" style="margin:6px 2px 0">Calcul du jour : séances passées, absences et montant à rendre</div>`, (root, close) => {
+      root.querySelector("#aS").onclick = () => runAttestation("scolarite", s);
+      root.querySelector("#aR").onclick = () => { close(); refundSheet(s); };
+    });
+}
+function refundSheet(s) {
+  const R = refundCalc(s);
+  if (!R) return toast("Aucun paiement trouvé pour cet élève");
+  sheet(`<h2>Remboursement — ${esc(s.name)}</h2><div class="sub">Calcul au ${fmtFull(R.today)}</div>
+    <div class="kv" style="margin-top:12px">
+      <span>Dernier paiement</span><b>${fmtFull(R.last.date)} · ${fmtDH(R.last.amount)}</b>
+      <span>Période payée</span><b>${fmtFull(R.start)} → ${fmtFull(R.end)}</b>
+      <span>Séances passées</span><b>${R.passed} / ${R.total}</b>
+      <span>Présent</span><b>${R.presents.length}</b>
+      <span>Absent</span><b>${R.absents.length}${R.absents.length ? " (" + R.absents.map(fmtDate).join(", ") + ")" : ""}</b>
+      ${R.unmarked > 0 ? `<span>Non pointées</span><b>${R.unmarked}</b>` : ""}
+      <span>Séances restantes</span><b>${R.remaining} × ${n2(R.per)} DH = ${n2(R.gross)} DH</b>
+      <span>Frais d'annulation</span><b>- ${n2(R.fee)} DH</b>
+    </div>
+    <div class="alert t" style="margin-top:10px;font-size:17px"><b>À rembourser : ${n2(R.refund)} DH</b></div>
+    <button class="btn pri block" id="rPdf" style="margin-top:12px">${ic("file", 18)} Télécharger l'attestation PDF</button>`, root => {
+      root.querySelector("#rPdf").onclick = () => runAttestation("remboursement", s, R);
+    });
+}
+async function runAttestation(kind, s, R) {
+  try { await attestationPDF(kind, s, R); toast("PDF prêt ✅"); } catch (e) { console.error(e); toast("Impossible de créer le PDF"); }
+}
+async function attestationPDF(kind, s, R) {
+  if (!window.jspdf) { await loadScript("js/vendor/jspdf.umd.min.js"); await loadScript("js/vendor/jspdf.plugin.autotable.min.js"); }
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: "pt", format: "a4" });
+  const TEAL = [0, 171, 167], INK = [22, 50, 58], MUTE = [95, 122, 128], M = 50, W = 595;
+  doc.setFillColor(...TEAL); doc.rect(0, 0, W, 96, "F"); doc.setFillColor(253, 215, 35); doc.rect(0, 96, W, 4, "F");
+  try { const img = await fetch("icons/logo-header.png").then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })); doc.addImage(img, "PNG", M, 16, 62, 63); } catch (e) {}
+  doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(19);
+  doc.text(kind === "remboursement" ? "Attestation de départ et de remboursement" : "Attestation de scolarité", M + 78, 48);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text(`${CONFIG.centerName} — Centre de langues, Temara`, M + 78, 66);
+  let y = 132;
+  const title = t => { doc.setTextColor(0, 128, 125); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(t, M, y); y += 20; };
+  const row = (l, v) => { doc.setTextColor(...MUTE); doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text(l, M, y); doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.text(String(v), W - M, y, { align: "right" }); doc.setDrawColor(213, 230, 229); doc.line(M, y + 6, W - M, y + 6); y += 22; };
+  const para = (lines, size = 10) => { doc.setTextColor(...INK); doc.setFont("helvetica", "normal"); doc.setFontSize(size); doc.splitTextToSize(lines, W - 2 * M).forEach(l => { doc.text(l, M, y); y += size * 1.45; }); };
+  const today = TODAY();
+  if (kind === "scolarite") {
+    title("Élève");
+    row("Nom de l'élève", s.name); row("Groupe", groupName(s.groupId) || "—"); row("Langue", "Allemand");
+    row("Date d'inscription", fmtFull(s.regDate || s.startDate)); row("Rythme", "5 séances par semaine (lundi au vendredi)");
+    y += 14;
+    para(`Le centre ${CONFIG.centerName}, situé à Temara, atteste que ${s.name} est régulièrement inscrit(e) dans notre centre depuis le ${fmtFull(s.regDate || s.startDate)} et suit actuellement les cours de langue allemande dans le groupe « ${groupName(s.groupId) || "—"} ».`, 11);
+    y += 6; para("Cette attestation est délivrée à l'intéressé(e) pour servir et valoir ce que de droit.", 11);
+    y += 28; para(`Fait à Temara, le ${fmtFull(today)}`, 11);
+    y += 24; doc.setDrawColor(213, 230, 229); doc.roundedRect(W - M - 230, y, 230, 90, 8, 8); doc.setTextColor(...MUTE); doc.setFontSize(9.5); doc.text(`Signature et cachet — ${CONFIG.centerName}`, W - M - 220, y + 16);
+  } else {
+    R = R || refundCalc(s, today);
+    title("Élève"); row("Nom de l'élève", s.name); row("Groupe", groupName(s.groupId) || "—"); row("Date d'inscription", fmtFull(s.regDate || s.startDate));
+    y += 6; title("Dernier paiement"); row("Date du dernier paiement", fmtFull(R.last.date)); row("Montant payé", n2(R.last.amount) + " DH"); row("Période couverte", `du ${fmtFull(R.start)} au ${fmtFull(R.end)}`);
+    y += 6; title("Séances");
+    row(`Séances passées depuis le paiement (${fmtDate(R.start)} au ${fmtDate(R.today)})`, R.passed + " séance(s)");
+    row("Séances où l'élève était présent", String(R.presents.length));
+    row("Séances où l'élève était absent", R.absents.length + (R.absents.length ? " : " + R.absents.map(fmtDate).join(", ") : ""));
+    if (R.unmarked > 0) row("Séances non pointées", String(R.unmarked));
+    row("Séances restantes", R.remaining + " séance(s)");
+    y += 6; title("Calcul du remboursement");
+    row(`Valeur d'une séance : ${n2(R.monthly)} DH / ${CONFIG.sessionsPerMonth || 20} (mois standard)`, n2(R.per) + " DH");
+    row(`Séances restantes : ${R.remaining} x ${n2(R.per)} DH`, n2(R.gross) + " DH");
+    row("Frais d'annulation", "- " + n2(R.fee) + " DH");
+    row(`Frais d'inscription (${CONFIG.regFee} DH)`, "non remboursables");
+    doc.setFillColor(232, 247, 246); doc.roundedRect(M, y - 4, W - 2 * M, 38, 8, 8, "F");
+    doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("MONTANT TOTAL REMBOURSÉ", M + 14, y + 19);
+    doc.setTextColor(0, 128, 125); doc.text(n2(R.refund) + " DH", W - M - 14, y + 19, { align: "right" }); y += 58;
+    para(`Je soussigné(e), parent / tuteur de l'élève ${s.name}, confirme son départ définitif du centre ${CONFIG.centerName} à compter du ${fmtFull(R.today)}, et reconnais avoir reçu ce jour la somme de ${n2(R.refund)} DH en remboursement total et définitif. Les deux parties déclarent n'avoir plus aucune réclamation l'une envers l'autre concernant cette inscription.`, 9.6);
+    y += 12; para("Nom du parent / tuteur : ...............................................................    CIN : ................................", 10);
+    y += 6; para(`Fait à Temara, le ${fmtFull(R.today)}`, 10);
+    y += 10; const bw = (W - 2 * M - 20) / 2;
+    ["Signature du parent / tuteur", `Signature et cachet — ${CONFIG.centerName}`].forEach((l, i) => { const x = M + i * (bw + 20); doc.setDrawColor(213, 230, 229); doc.roundedRect(x, y, bw, 70, 8, 8); doc.setTextColor(...MUTE); doc.setFontSize(9.5); doc.text(l, x + 10, y + 16); });
+  }
+  doc.setFontSize(8); doc.setTextColor(120); doc.text(`${CONFIG.centerName} · Temara — document établi à partir des registres de paiement et de présence du centre · ${new Date().toLocaleString("fr-FR")}`, M, 822);
+  const slug = s.name.normalize("NFD").replace(/[^\w]+/g, "-").replace(/-+$/, "");
+  const fname = `talkify-attestation-${kind}-${slug}-${today}.pdf`;
+  if (NATIVE) await saveNativeFile(fname, doc.output("datauristring").split(",")[1], "application/pdf");
+  else await shareOrDownload(doc.output("blob"), fname);
+}
+
 /* ---------- Une case = une tâche, avec ce qu'il faut faire ---------- */
 const CASES = {
   pay: { title: "Encaisser les paiements", icon: "wallet", how: ["Envoie le Message de rappel 💬", "Note la réponse (Va payer, Pas de réponse…)", "Quand l'élève paie, touche 💰 et confirme"] },
@@ -545,6 +657,7 @@ function bindRows(v = $("#view"), inSheet = false) {
   const shut = () => { if (typeof inSheet === "function") inSheet(); };
   v.querySelectorAll("[data-offer]").forEach(b => b.onclick = e => { e.stopPropagation(); shut(); offerSheet(data.prospects.find(p => p.id === b.dataset.offer)); });
   v.querySelectorAll("[data-pay]").forEach(b => b.onclick = e => { e.stopPropagation(); shut(); paymentForm(studentById(b.dataset.pay), b.dataset.kind); });
+  v.querySelectorAll("[data-att]").forEach(b => b.onclick = e => { e.stopPropagation(); shut(); attestationSheet(studentById(b.dataset.att)); });
   v.querySelectorAll("[data-stu]").forEach(r => r.onclick = () => { shut(); state.case = ""; studentSheet(studentById(r.dataset.stu)); });
   v.querySelectorAll("[data-pro]").forEach(r => r.onclick = () => { shut(); state.case = ""; prospectSheet(data.prospects.find(p => p.id === r.dataset.pro)); });
 }
@@ -594,7 +707,7 @@ function stuRow(s) {
   return `<div class="item" data-stu="${s.id}">
     <div class="av">${initials(s.name)}</div>
     <div class="mid"><div class="nm">${esc(s.name)}</div><div class="meta">${esc(groupName(s.groupId))}${s.phone ? " · " + esc(s.phone) : ""}${s.lastContact ? " · 💬 " + fmtDate(s.lastContact) + " " + esc(s.lastContactResult || "") : ""}</div><div style="margin-top:4px">${chip(st)}${Number(s.balance) > 0 ? ` <span class="chip st-soon">Reste ${fmtDH(s.balance)}</span>` : ""}</div></div>
-    <div class="end">${waBtn(s.phone, "السلام عليكم " + s.name.split(" ")[0] + " 👋", "student", s.id, "Message")}</div>
+    <div class="end"><button class="wa att-btn" data-att="${s.id}" title="Attestations" aria-label="Attestations">${ic("file", 18)}</button>${waBtn(s.phone, "السلام عليكم " + s.name.split(" ")[0] + " 👋", "student", s.id, "Message")}</div>
   </div>`;
 }
 function viewStudents() {
@@ -671,6 +784,7 @@ function studentSheet(s) {
     </div>
     <button class="btn pri block" id="sPay" style="margin-top:4px">${ic("wallet", 18)} Encaisser un paiement</button>
     <div class="row-btns" style="margin-top:8px">${waBtn(s.phone, reminderText(s), "student", s.id, "Paiement", "btn ghost", ic("msg", 18) + " Message")}${s.phone ? `<a class="btn ghost" href="tel:${esc(s.phone)}">${ic("phone", 18)} Appel</a>` : ""}</div>
+    <div class="row-btns" style="margin-top:8px"><button class="btn line" id="sAttS">${ic("file", 18)} Attestation scolarité</button><button class="btn line" id="sAttR">${ic("file", 18)} Attestation remboursement</button></div>
     <div class="row-btns" style="margin-top:8px"><button class="btn line" id="sMove">${ic("swap", 18)} Groupe</button><button class="btn line" id="sEdit">${ic("edit", 18)} Modifier</button></div>
     ${isOut(s) ? `<button class="btn ghost block" id="sBack" style="margin-top:8px">${ic("userPlus", 18)} Réactiver l'élève</button>`
       : `<button class="btn line block" id="sLeft" style="margin-top:8px;color:var(--mute)">${ic("userX", 18)} Inscrit puis parti (ne revient plus)</button>`}
@@ -683,6 +797,8 @@ function studentSheet(s) {
     root.querySelector("#sPay").onclick = () => { close(); paymentForm(s); };
     root.querySelector("#sEdit").onclick = () => { close(); studentForm(s); };
     root.querySelector("#sMove").onclick = () => { close(); moveForm(s); };
+    root.querySelector("#sAttS").onclick = () => runAttestation("scolarite", s);
+    root.querySelector("#sAttR").onclick = () => { close(); refundSheet(s); };
     const left = root.querySelector("#sLeft");
     if (left) left.onclick = async () => {
       close();
