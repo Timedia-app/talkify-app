@@ -12,6 +12,9 @@ export const CONFIG = {
   // Clé publique Web Push (Firebase > Paramètres du projet > Cloud Messaging > Certificats Web Push)
   vapidKey: "BEopVBTT8j6XALGIN7vyWKcJuUDmVZY1unGVRxzapvmwSIRSvOxLuVvsWEmrrqd_-Xmw2_1cWHo6u6GXltWD3B8",
 
+  // Plateforme de révision des élèves : espace professeur (résultats + activation des leçons par groupe)
+  profUrl: "https://talkify.maddahmohamed66.workers.dev/?prof=1",
+
   centerName: "Talkify",
   respName: "Houda",    // responsable classe (propriétaire des « Ads de Houda »)
   adminName: "Maddah",

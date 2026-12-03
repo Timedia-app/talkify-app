@@ -75,7 +75,8 @@ function showLogin() {
         ${!role ? `
           <h2>Connexion</h2><p class="sub">Choisis ton espace</p>
           <button class="rolebtn" data-r="admin"><span class="rb-ic">${ic("shield", 22)}</span><div><b>Administrateur</b><small>Tout le centre, finances et charges</small></div><span class="chev">${ic("chev", 18)}</span></button>
-          <button class="rolebtn y" data-r="assistant"><span class="rb-ic">${ic("clipboard", 22)}</span><div><b>Responsable classe</b><small>Élèves, paiements, présence, Relances</small></div><span class="chev">${ic("chev", 18)}</span></button>`
+          <button class="rolebtn y" data-r="assistant"><span class="rb-ic">${ic("clipboard", 22)}</span><div><b>Responsable classe</b><small>Élèves, paiements, présence, Relances</small></div><span class="chev">${ic("chev", 18)}</span></button>
+          <button class="rolebtn" data-r="prof"><span class="rb-ic">${ic("book", 22)}</span><div><b>Professeur</b><small>Résultats des élèves, activer les leçons par groupe</small></div><span class="chev">${ic("chev", 18)}</span></button>`
         : `
           <button class="back" id="lgBack">← ${role === "admin" ? "Administrateur" : "Responsable classe"}</button>
           <p class="sub" style="text-align:center;margin-top:6px">Entre ton code à 4 chiffres</p>
@@ -84,7 +85,7 @@ function showLogin() {
           <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map(k => k === "" ? "<span></span>" : `<button data-k="${k}">${k}</button>`).join("")}</div>`}
       </div>
     </div>`;
-    document.querySelectorAll(".rolebtn").forEach(b => b.onclick = () => { role = b.dataset.r; code = ""; draw(); });
+    document.querySelectorAll(".rolebtn").forEach(b => b.onclick = () => { if (b.dataset.r === "prof") return showProf(); role = b.dataset.r; code = ""; draw(); });
     const bk = $("#lgBack"); if (bk) bk.onclick = () => { role = null; draw(); };
     document.querySelectorAll(".pad button").forEach(b => b.onclick = async () => {
       const k = b.dataset.k;
@@ -97,6 +98,20 @@ function showLogin() {
     });
   };
   draw();
+}
+
+// Espace professeur : la plateforme de révision (résultats des élèves + leçons activées par groupe).
+// Le professeur y entre avec son propre code à 6 chiffres.
+function showProf() {
+  $("#app").innerHTML = `
+    <div class="profwrap">
+      <header class="top">
+        <button class="iconbtn" id="pfBack" aria-label="Retour">←</button>
+        <div class="t"><b>Espace Professeur</b><small>Résultats et leçons par groupe</small></div>
+      </header>
+      ${navigator.onLine === false ? `<p class="prof-off">Pas de connexion internet. Reconnecte-toi puis réessaie.</p>` : `<iframe class="proframe" src="${CONFIG.profUrl}" title="Espace Professeur" allow="autoplay"></iframe>`}
+    </div>`;
+  $("#pfBack").onclick = showLogin;
 }
 
 function startApp() {
