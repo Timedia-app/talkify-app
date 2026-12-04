@@ -1,4 +1,5 @@
 // Talkify service worker : cache hors-ligne + notifications push (FCM)
+const CACHE = "talkify-v8";
 
 const ASSETS = ["./", "index.html", "css/app.css", "js/app.js", "js/store.js", "js/logic.js", "js/config.js", "js/seed.js", "js/icons.js", "js/vendor/jspdf.umd.min.js", "js/vendor/jspdf.plugin.autotable.min.js", "icons/logo-color.png",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/logo-header.png", "icons/badge-96.png"];
@@ -11,8 +12,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; })
-    .catch(() => caches.match(e.request).then(r => r || caches.match("index.html"))));
+  e.respondWith(fetch(e.request).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)).catch(() => {}); } return r; })
+    .catch(() => caches.match(e.request).then(r => r || caches.match("index.html")).then(r => r || new Response("Hors ligne — réessayez dans un instant", { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } }))));
 });
 
 self.addEventListener("push", e => {
