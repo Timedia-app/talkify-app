@@ -10,6 +10,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: cd scripts && npm install --no-audit --no-fund
+      - id: fix
+        run: echo "r=$(node scripts/fix.mjs)" >> $GITHUB_OUTPUT
+        env: { FIREBASE_SERVICE_ACCOUNT: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
       - id: chk
         run: echo "r=$(node scripts/check.mjs)" >> $GITHUB_OUTPUT
         env: { FIREBASE_SERVICE_ACCOUNT: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
@@ -22,4 +25,4 @@ jobs:
           openssl pkeyutl -encrypt -pubin -inkey export-pub.pem -in /tmp/k -out data.key
           rm /tmp/k /tmp/data.json
           git config user.name "export-bot"; git config user.email "bot@users.noreply.github.com"
-          git add data.enc data.key && git commit -m "[result] export ${{ steps.chk.outputs.r }}" && git push
+          git add data.enc data.key && git commit -m "[result] export ${{ steps.fix.outputs.r }}" && git push
