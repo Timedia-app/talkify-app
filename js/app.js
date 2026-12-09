@@ -458,11 +458,25 @@ async function attestationPDF(kind, s, R) {
     doc.setFillColor(232, 247, 246); doc.roundedRect(M, y - 4, W - 2 * M, 38, 8, 8, "F");
     doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("MONTANT TOTAL REMBOURSÉ", M + 14, y + 19);
     doc.setTextColor(0, 128, 125); doc.text(n2(R.refund) + " DH", W - M - 14, y + 19, { align: "right" }); y += 58;
+    const footer = () => { doc.setFontSize(8); doc.setTextColor(120); doc.text(`${CONFIG.centerName} · Temara — document établi à partir des registres de paiement et de présence du centre · ${new Date().toLocaleString("fr-FR")}`, M, 822); };
+    footer(); doc.addPage(); y = 60;
+    title(`Pourquoi des frais d'annulation de ${n2(R.fee)} DH ?`);
+    [["Place réservée", "Les groupes sont limités en nombre. La place de l'élève lui a été réservée pour tout le mois payé, et n'a pas pu être proposée à un autre élève."],
+     ["Professeur engagé pour le mois", "Le professeur est rémunéré pour le groupe entier et pour le mois complet. Son salaire ne diminue pas quand un élève part en cours de mois."],
+     ["Groupe organisé selon le nombre d'élèves", "Les horaires, le niveau et le rythme du groupe ont été organisés en comptant sur la présence de l'élève jusqu'à la fin du mois payé."],
+     ["Frais de dossier et de remboursement", "L'inscription, le suivi, le calcul et le remboursement en cours de mois demandent du temps de gestion au centre."],
+     ["Absences de l'élève", "Les séances passées ont été assurées par le centre, que l'élève soit présent ou non. Seules les séances restantes sont remboursées."]]
+      .forEach(([h, t], i) => { doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.text(`${i + 1}. ${h}`, M, y); y += 14; para(t, 9.6); y += 6; });
+    y += 4; doc.setFillColor(232, 247, 246); const boxTop = y - 12;
+    const legal = `Ce remboursement est proposé à titre de règlement amiable. En signant ce document, le parent / tuteur accepte le calcul ci-dessus, frais d'annulation compris, comme une transaction mettant fin à tout différend entre les parties (article 1098 du Dahir des obligations et contrats), conformément au principe selon lequel les conventions légalement formées tiennent lieu de loi à ceux qui les ont faites (article 230 du DOC), et dans le respect de la loi n° 31-08 relative à la protection du consommateur.`;
+    const lines = doc.splitTextToSize(legal, W - 2 * M - 24); doc.roundedRect(M, boxTop, W - 2 * M, lines.length * 13.5 + 20, 8, 8, "F");
+    doc.setTextColor(...INK); doc.setFont("helvetica", "normal"); doc.setFontSize(9.4); lines.forEach(l => { doc.text(l, M + 12, y + 2); y += 13.5; }); y += 22;
+    title("Reçu pour solde de tout compte");
     para(`Je soussigné(e), parent / tuteur de l'élève ${s.name}, confirme son départ définitif du centre ${CONFIG.centerName} à compter du ${fmtFull(R.today)}, et reconnais avoir reçu ce jour la somme de ${n2(R.refund)} DH en remboursement total et définitif. Les deux parties déclarent n'avoir plus aucune réclamation l'une envers l'autre concernant cette inscription.`, 9.6);
     y += 12; para("Nom du parent / tuteur : ...............................................................    CIN : ................................", 10);
     y += 6; para(`Fait à Temara, le ${fmtFull(R.today)}`, 10);
     y += 10; const bw = (W - 2 * M - 20) / 2;
-    ["Signature du parent / tuteur", `Signature et cachet — ${CONFIG.centerName}`].forEach((l, i) => { const x = M + i * (bw + 20); doc.setDrawColor(213, 230, 229); doc.roundedRect(x, y, bw, 70, 8, 8); doc.setTextColor(...MUTE); doc.setFontSize(9.5); doc.text(l, x + 10, y + 16); });
+    ["Signature du parent / tuteur (lu et approuvé)", `Signature et cachet — ${CONFIG.centerName}`].forEach((l, i) => { const x = M + i * (bw + 20); doc.setDrawColor(213, 230, 229); doc.roundedRect(x, y, bw, 80, 8, 8); doc.setTextColor(...MUTE); doc.setFontSize(9.5); doc.text(l, x + 10, y + 16); });
   }
   doc.setFontSize(8); doc.setTextColor(120); doc.text(`${CONFIG.centerName} · Temara — document établi à partir des registres de paiement et de présence du centre · ${new Date().toLocaleString("fr-FR")}`, M, 822);
   const slug = s.name.normalize("NFD").replace(/[^\w]+/g, "-").replace(/-+$/, "");
