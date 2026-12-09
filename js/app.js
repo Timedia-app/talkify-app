@@ -406,7 +406,7 @@ function refundSheet(s) {
       ${R.unmarked > 0 ? `<span>Non pointées</span><b>${R.unmarked}</b>` : ""}
       <span>Séances restantes</span><b>${R.remaining} × ${n2(R.per)} DH = ${n2(R.gross)} DH</b>
       <span>Frais d'annulation</span><b>- ${n2(R.fee)} DH</b>
-      ${R.owed > 0 ? `<span>Inscription / reste non payé</span><b>- ${n2(R.owed)} DH</b>` : ""}
+      ${R.owed > 0 ? `<span>Inscription pas encore payée (déduite)</span><b>- ${n2(R.owed)} DH</b>` : `<span>Inscription (déjà payée)</span><b>non remboursée</b>`}
     </div>
     <div class="alert t" style="margin-top:10px;font-size:17px"><b>À rembourser : ${n2(R.refund)} DH</b></div>
     <button class="btn pri block" id="rPdf" style="margin-top:12px">${ic("file", 18)} Télécharger l'attestation PDF</button>`, root => {
@@ -453,8 +453,8 @@ async function attestationPDF(kind, s, R) {
     row(`Valeur d'une séance : ${n2(R.monthly)} DH / ${CONFIG.sessionsPerMonth || 20} (mois standard)`, n2(R.per) + " DH");
     row(`Séances restantes : ${R.remaining} x ${n2(R.per)} DH`, n2(R.gross) + " DH");
     row("Frais d'annulation", "- " + n2(R.fee) + " DH");
-    if (R.owed > 0) row("Inscription / reste non payé par l'élève", "- " + n2(R.owed) + " DH");
-    row(`Frais d'inscription (${CONFIG.regFee} DH)`, "non remboursables");
+    if (R.owed > 0) row(`Inscription / reste pas encore payé par l'élève (déduit)`, "- " + n2(R.owed) + " DH");
+    else row(`Frais d'inscription (${CONFIG.regFee} DH, déjà payés)`, "non remboursables");
     doc.setFillColor(232, 247, 246); doc.roundedRect(M, y - 4, W - 2 * M, 38, 8, 8, "F");
     doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("MONTANT TOTAL REMBOURSÉ", M + 14, y + 19);
     doc.setTextColor(0, 128, 125); doc.text(n2(R.refund) + " DH", W - M - 14, y + 19, { align: "right" }); y += 58;
