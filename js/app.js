@@ -376,8 +376,9 @@ function refundCalc(s, today = TODAY()) {
   const presents = att.filter(a => (a.presents || []).includes(s.id)).map(a => a.date).sort();
   const fee = CONFIG.cancelFee ?? 200;
   const gross = Math.round(remaining * per * 100) / 100;
-  const refund = Math.max(0, Math.round((gross - fee) * 100) / 100);
-  return { last, start, end, monthly, per, total: all.length, passed: passedDays.length, remaining, absents, presents, unmarked: passedDays.length - absents.length - presents.length, fee, gross, refund, today };
+  const owed = Math.max(0, Number(s.balance) || 0);   // inscription / reste pas encore payé
+  const refund = Math.max(0, Math.round((gross - fee - owed) * 100) / 100);
+  return { last, start, end, monthly, per, total: all.length, passed: passedDays.length, remaining, absents, presents, unmarked: passedDays.length - absents.length - presents.length, fee, owed, gross, refund, today };
 }
 const n2 = v => (Number(v) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ | /g, " ");
 const fmtFull = iso => iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "—";
@@ -405,6 +406,7 @@ function refundSheet(s) {
       ${R.unmarked > 0 ? `<span>Non pointées</span><b>${R.unmarked}</b>` : ""}
       <span>Séances restantes</span><b>${R.remaining} × ${n2(R.per)} DH = ${n2(R.gross)} DH</b>
       <span>Frais d'annulation</span><b>- ${n2(R.fee)} DH</b>
+      ${R.owed > 0 ? `<span>Inscription / reste non payé</span><b>- ${n2(R.owed)} DH</b>` : ""}
     </div>
     <div class="alert t" style="margin-top:10px;font-size:17px"><b>À rembourser : ${n2(R.refund)} DH</b></div>
     <button class="btn pri block" id="rPdf" style="margin-top:12px">${ic("file", 18)} Télécharger l'attestation PDF</button>`, root => {
@@ -451,6 +453,7 @@ async function attestationPDF(kind, s, R) {
     row(`Valeur d'une séance : ${n2(R.monthly)} DH / ${CONFIG.sessionsPerMonth || 20} (mois standard)`, n2(R.per) + " DH");
     row(`Séances restantes : ${R.remaining} x ${n2(R.per)} DH`, n2(R.gross) + " DH");
     row("Frais d'annulation", "- " + n2(R.fee) + " DH");
+    if (R.owed > 0) row("Inscription / reste non payé par l'élève", "- " + n2(R.owed) + " DH");
     row(`Frais d'inscription (${CONFIG.regFee} DH)`, "non remboursables");
     doc.setFillColor(232, 247, 246); doc.roundedRect(M, y - 4, W - 2 * M, 38, 8, 8, "F");
     doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text("MONTANT TOTAL REMBOURSÉ", M + 14, y + 19);
@@ -846,7 +849,7 @@ function studentForm(s = null, prefill = {}) {
       const months = pack === "m3" ? O.prepayMonths : 1, reg = pack === "m3" ? 0 : CONFIG.regFee;
       const total = reg + m * months + book;
       const box = root.querySelector("#fCalc");
-      if (box) box.innerHTML = `${ic("info", 18)}<div>${reg ? `Inscription ${reg} + ` : "Inscription offerte + "}${months} × ${m} DH${book ? ` + livre & cahier ${book} DH <small>(offerts seulement à ${O.price} DH)</small>` : " · livre & cahier offerts ✓"}<br><b>Total : ${fmtDH(total)}</b>${m && m < O.floor ? `<br>⚠️ En dessous du prix minimum (${O.floor} DH)` : ""}</div>`;
+      if (box) box.innerHTML = `${ic("info", 18)}<div>${reg ? `Inscription ${reg} + ` : "Inscription offerte + "}${months} × ${m} DH${book ? ` + livre & cahier ${book} DH <small>(offerts seulement à ${O.price} DH)</small>` : ""}<br><b>Total : ${fmtDH(total)}</b>${m && m < O.floor ? `<br>⚠️ En dessous du prix minimum (${O.floor} DH)` : ""}</div>`;
       return total;
     };
     if (paid) {
@@ -869,7 +872,7 @@ function studentForm(s = null, prefill = {}) {
       } else {
         if (o.monthly && o.monthly < CONFIG.offer.floor && !(await askConfirm(`Mensualité ${o.monthly} DH : en dessous du minimum (${CONFIG.offer.floor} DH). Continuer ?`))) return;
         const p = Number(val(root, "fPaid")) || 0, due = calc(), months = pack === "m3" ? CONFIG.offer.prepayMonths : 1;
-        o.status = "actif"; o.regDate = TODAY(); o.balance = Math.max(0, due - p); o.pack = pack; o.bookPaid = o.monthly < CONFIG.offer.price;
+        o.status = "actif"; o.regDate = TODAY(); o.balance = Math.max(0, due - p); o.pack = pack; o.bookPaid = !!CONFIG.offer.bookPrice && o.monthly < CONFIG.offer.price;
         o.nextDue = o.startDate ? addMonths(o.startDate, months) : "";
         const id = await add("students", o);
         if (p) await add("payments", { studentId: id, amount: p, date: TODAY(), label: o.balance ? "Inscription + avance" : pack === "m3" ? `${months} mois d'avance (inscription offerte)` : "Inscription + 1er mois", type: "inscription", mode: "Espèces" });
@@ -1021,8 +1024,8 @@ function offerCatalog() {
       { name: "Pack Complet en 2 fois", lines: [`${P} DH / mois payés en 2 fois (${P / 2} + ${P / 2})`, `Inscription ${R} DH`, "Livre & cahier offerts"], day1: P / 2 + R, ar: `${P} DH فالشهر ولكن كتخلصها على جوج مرات (${P / 2} + ${P / 2})، والكتاب والدفتر فابور` }
     ],
     eco: [
-      { name: "Pack Essentiel", lines: [`${O.floor + 50} DH / mois`, `Inscription ${R} DH`, `Livre & cahier ${O.bookPrice} DH`], day1: O.floor + 50 + R + O.bookPrice, ar: `${O.floor + 50} DH فالشهر + التسجيل ${R} DH، والكتاب والدفتر بـ ${O.bookPrice} DH` },
-      { name: "Pack Mini", lines: [`${O.floor} DH / mois · 2 mois payés d'avance (${O.floor * 2} DH)`, `Inscription ${R} DH`, `Livre & cahier ${O.bookPrice} DH`], day1: O.floor * 2 + R + O.bookPrice, ar: `${O.floor} DH فالشهر إلا خلصتي جوج شهور مرة وحدة (${O.floor * 2} DH) + التسجيل ${R} DH، والكتاب والدفتر بـ ${O.bookPrice} DH` }
+      { name: "Pack Essentiel", lines: [`${O.floor + 50} DH / mois`, `Inscription ${R} DH`, ...(O.bookPrice ? [`Livre & cahier ${O.bookPrice} DH`] : [])], day1: O.floor + 50 + R + O.bookPrice, ar: `${O.floor + 50} DH فالشهر + التسجيل ${R} DH${O.bookPrice ? `، والكتاب والدفتر بـ ${O.bookPrice} DH` : ""}` },
+      { name: "Pack Mini", lines: [`${O.floor} DH / mois · 2 mois payés d'avance (${O.floor * 2} DH)`, `Inscription ${R} DH`, ...(O.bookPrice ? [`Livre & cahier ${O.bookPrice} DH`] : [])], day1: O.floor * 2 + R + O.bookPrice, ar: `${O.floor} DH فالشهر إلا خلصتي جوج شهور مرة وحدة (${O.floor * 2} DH) + التسجيل ${R} DH${O.bookPrice ? `، والكتاب والدفتر بـ ${O.bookPrice} DH` : ""}` }
     ]
   };
 }
@@ -1083,7 +1086,7 @@ function offerSheet(p, sit = "", shift = 0) {
     <textarea id="ofT" rows="12" style="font-size:14px;line-height:1.5" dir="auto">${esc(offerText(p, sit, shift))}</textarea>
     <div class="how" style="margin-top:12px"><b>Règles de l'offre</b><ol>
       <li>Prix officiel ${CONFIG.offer.price} DH + inscription ${CONFIG.regFee} DH → livre & cahier offerts</li>
-      <li>Jamais en dessous de ${CONFIG.offer.floor} DH · si moins de ${CONFIG.offer.price}, livre & cahier = ${CONFIG.offer.bookPrice} DH</li>
+      <li>Jamais en dessous de ${CONFIG.offer.floor} DH${CONFIG.offer.bookPrice ? ` · si moins de ${CONFIG.offer.price}, livre & cahier = ${CONFIG.offer.bookPrice} DH` : ""}</li>
       <li>${CONFIG.offer.prepayMonths} mois payés d'avance → inscription offerte</li>
       <li>Les 3 propositions changent d'un client à l'autre : propose toujours le Premium en premier</li>
       <li>1re séance gratuite · garantie : 1 mois de préparation offert si échec malgré 100 % de présence</li></ol></div>

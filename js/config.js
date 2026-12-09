@@ -25,7 +25,7 @@ export const CONFIG = {
   offer: {
     price: 950,          // mensualité officielle
     floor: 800,          // jamais en dessous
-    bookPrice: 70,       // livre + cahier payants si la mensualité < prix officiel
+    bookPrice: 0,        // livre + cahier : pas encore distribués (avant : 70 DH si mensualité < prix officiel)
     prepayMonths: 3,     // payer 3 mois d'avance → inscription offerte
     groupSize: 12
   },
