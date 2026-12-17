@@ -1361,6 +1361,30 @@ function groupSheet(id) {
   });
 }
 
+
+/* Inscriptions par mois : un élève compte le mois de son 1er paiement (sinon sa date d'inscription) */
+function insByMonthTable() {
+  const MN = ["Janv.", "Févr.", "Mars", "Avril", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
+  const first = {};
+  data.payments.forEach(p => { if (Number(p.amount) > 0 && p.date && (!first[p.studentId] || p.date < first[p.studentId])) first[p.studentId] = p.date; });
+  const rows = {};
+  data.students.forEach(s => {
+    const d = first[s.id] || s.regDate; if (!d) return;
+    const m = d.slice(0, 7), r = rows[m] = rows[m] || { ads: 0, direct: 0, autre: 0, left: 0 };
+    s.source === "Ads" ? r.ads++ : s.source === "Direct" ? r.direct++ : r.autre++;
+    if (isOut(s)) r.left++;
+  });
+  const ms = Object.keys(rows).sort(), T = { ads: 0, direct: 0, autre: 0, left: 0 };
+  ms.forEach(m => Object.keys(T).forEach(k => T[k] += rows[m][k]));
+  const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
+  const line = (lab, r, b) => { const tot = r.ads + r.direct + r.autre; return `<tr${b ? ' class="tot"' : ""}><td>${lab}</td><td><b>${tot}</b></td><td>${r.ads} <small>${pct(r.ads, tot)}</small></td><td>${r.direct} <small>${pct(r.direct, tot)}</small></td><td>${r.autre}</td><td>${r.left}</td></tr>`; };
+  if (!ms.length) return `<div class="sub">Pas encore d'inscription.</div>`;
+  return `<table class="ins-tab"><thead><tr><th>Mois</th><th>Total</th><th>Ads</th><th>Direct</th><th>Autre</th><th>Partis</th></tr></thead><tbody>
+    ${ms.map(m => line(MN[Number(m.slice(5)) - 1] + " " + m.slice(2, 4), rows[m])).join("")}
+    ${line("Total", T, true)}</tbody></table>
+    <div class="sub" style="font-size:12px;color:var(--mute);margin-top:8px">Un élève compte dans le mois de son 1er paiement. « Autre » = recommandation, etc. « Partis » = inscrits ce mois-là qui ne sont plus là.</div>`;
+}
+
 /* ======================= FINANCES (admin) ======================= */
 function viewFinance() {
   if (!isAdmin()) return go("home");
@@ -1404,6 +1428,9 @@ function viewFinance() {
       <div class="chart">${months.map((mo, i) => `<div class="${mo === cur ? "cur" : ""}"><span style="font-weight:600;color:var(--ink)">${inc[i] ? Math.round(inc[i] / 100) / 10 + "k" : ""}</span><i style="height:${inc[i] / max * 100}px"></i>${MN[Number(mo.slice(5)) - 1]}</div>`).join("")}</div>
       <div class="sub" style="font-size:12px;color:var(--mute);margin-top:8px">Élèves par source : ${Object.entries(bySrc).map(([k, n]) => `<b>${esc(k)}</b> ${n}`).join(" · ")}</div>
     </div>
+
+    <h3 class="sec">Nouvelles inscriptions par mois</h3>
+    <div class="card">${insByMonthTable()}</div>
 
     <h3 class="sec">Qui doit encore payer <span class="count">${col.people}</span></h3>
     <div class="list">${[...col.regs.map(s => balanceRow(s)), ...col.monthly.filter(s => !col.regs.includes(s)).map(s => payRow(s, payStatus(s, TODAY(), CONFIG.remindDaysBefore)))].join("") || `<div class="empty">Tout le monde a payé 🎉</div>`}</div>`;

@@ -429,3 +429,9 @@ nav.tabs .tab-plus::before{display:none}
 .profwrap .top{flex:none}
 .proframe{flex:1;width:100%;border:0;background:#0B3D3B}
 .prof-off{margin:40px 22px;color:#fff;text-align:center;font-size:15px}
+
+.ins-tab{width:100%;border-collapse:collapse;font-size:14px}
+.ins-tab th{font-size:12px;color:var(--mute);font-weight:600;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line,#E3EEED)}
+.ins-tab td{padding:8px 4px;border-bottom:1px solid var(--line,#E3EEED)}
+.ins-tab td small{color:var(--mute);font-size:11px}
+.ins-tab tr.tot td{font-weight:700;color:var(--teal-d,#00807D);border-bottom:0;border-top:2px solid #00ABA7}
