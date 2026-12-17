@@ -2,6 +2,23 @@
   "appId": "ma.talkify.gestion",
   "appName": "Talkify",
   "webDir": "www",
-  "android": { "backgroundColor": "#00ABA7" },
-  "plugins": { "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] } }
+  "android": {
+    "backgroundColor": "#00ABA7"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  },
+  "server": {
+    "url": "https://timedia-app.github.io/talkify-app/",
+    "androidScheme": "https",
+    "allowNavigation": [
+      "timedia-app.github.io"
+    ]
+  }
 }
