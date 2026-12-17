@@ -1298,6 +1298,9 @@ function viewGroups() {
   const tot = all.reduce((t, x) => t + x.S.n, 0), free = all.reduce((t, x) => t + x.S.free, 0);
   const paidN = all.reduce((t, x) => t + x.S.paid.length, 0), lateN = all.reduce((t, x) => t + x.S.late.length, 0);
   $("#view").innerHTML = `
+    <h3 class="sec" style="margin-top:4px">Paie des profs — ce mois</h3>
+    ${profCasesHTML()}
+    <h3 class="sec">Groupes</h3>
     <div class="gsum">
       <div><b>${data.groups.length}</b><small>Groupes</small></div>
       <div><b>${tot}</b><small>Élèves</small></div>
@@ -1321,6 +1324,7 @@ function viewGroups() {
       <button class="gcase g-add" id="gNew"><span class="ga-ic">${ic("plus", 26, 2.6)}</span><b>Nouveau groupe</b><small>Horaire, prof, places</small></button>
     </div>`;
   $("#view").querySelectorAll("[data-g]").forEach(b => b.onclick = () => groupSheet(b.dataset.g));
+  bindProfCases();
   $("#gNew").onclick = () => groupForm();
 }
 function groupSheet(id) {
@@ -1386,6 +1390,33 @@ function insByMonthTable() {
 }
 
 
+/* ---------- Zone « Paie des profs » : admin + responsable ---------- */
+function profCasesHTML() {
+  const PP = profPayroll(data, charges());
+  if (!PP.length) return `<div class="card"><div class="sub">Aucun prof avec une paie ce mois.</div></div>`;
+  return `<div class="cases">${PP.map((p, i) => `<button class="case ${p.rest ? (i % 2 ? "k-yel" : "k-teal") : "k-soft"}" data-prof="${i}">
+      <span class="c-row"><span class="c-ic">${ic("wallet", 18)}</span><span class="c-n">${fmtDH(p.rest)}</span></span>
+      <span class="c-t">Prof ${esc(p.name)}</span>
+      <span class="c-s">Mois ${fmtDH(p.total)} · payé ${fmtDH(p.paid)}</span>
+      <span class="c-foot"><span>${p.next[0] ? fmtDH(p.next[0].amount) + " · " + fmtDate(p.next[0].date) : "✓ Tout payé"}</span><span class="c-go">Voir ${ic("chev", 14, 2.6)}</span></span>
+    </button>`).join("")}</div>`;
+}
+function bindProfCases() { document.querySelectorAll("[data-prof]").forEach(b => b.onclick = () => profSheet(profPayroll(data, charges())[Number(b.dataset.prof)])); }
+function profSheet(p) {
+  if (!p) return;
+  sheet(`<h2>Prof ${esc(p.name)}</h2><div class="sub">${p.groups.map(esc).join("<br>")}</div>
+    <div class="card" style="margin-top:12px">
+      <div class="line-row"><div><b>Salaire du mois</b></div><b>${fmtDH(p.total)}</b></div>
+      ${p.pays.map(e => `<div class="line-row"><div>✅ Payé le ${fmtDate(e.date)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</div><b style="color:var(--teal-d,#00807D)">${fmtDH(e.amount)}</b></div>`).join("")}
+      ${p.next.map(x => `<div class="line-row"><div>⏳ À payer le ${fmtDate(x.date)}</div><b style="color:#8A6D00">${fmtDH(x.amount)}</b></div>`).join("")}
+      <div class="line-row tot"><div>Payé ${fmtDH(p.paid)} · Reste</div><b>${fmtDH(p.rest)}</b></div>
+    </div>
+    <div class="row-btns"><button class="btn pri" id="psPay">${ic("plus", 16)} Enregistrer un paiement</button><button class="btn line" id="psPdf">${ic("file", 16)} Fiche PDF</button></div>`, (root, close) => {
+      root.querySelector("#psPay").onclick = () => { close(); profPayForm(p); };
+      root.querySelector("#psPdf").onclick = () => profPayPDF(p).then(() => toast("PDF prêt ✅")).catch(e => { console.error(e); toast("Impossible de créer le PDF"); });
+    });
+}
+
 function profPayForm(p) {
   if (!p) return;
   const sug = p.next[0] ? p.next[0].amount : p.rest;
@@ -1395,7 +1426,7 @@ function profPayForm(p) {
     <div class="row-btns"><button class="btn pri" id="ppSave">Enregistrer le paiement</button></div>`, (root, close) => {
       root.querySelector("#ppSave").onclick = async () => {
         const amount = Number(val(root, "ppAmt")); if (!amount) return toast("Montant ?");
-        await add("expenses", { category: "Prof", prof: p.name, amount, date: val(root, "ppDate"), note: val(root, "ppNote") }); close(); toast("Paiement enregistré ✅");
+        await add("profpays", { prof: p.name, amount, date: val(root, "ppDate"), note: val(root, "ppNote") }); close(); toast("Paiement enregistré ✅");
       };
     });
 }
@@ -1467,13 +1498,7 @@ function viewFinance() {
     </div>
 
     <h3 class="sec">Paie des profs — ce mois</h3>
-    ${profPayroll(data, c).map((p, i) => `<div class="card">
-      <div class="line-row"><div><b style="font-size:17px">${esc(p.name)}</b><small>${p.groups.map(esc).join("<br>")}</small></div><b>${R(p.total)}</b></div>
-      ${p.pays.map(e => `<div class="line-row"><div>Payé le ${fmtDate(e.date)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</div><b style="color:var(--teal-d,#00807D)">${R(e.amount)}</b></div>`).join("")}
-      ${p.next.map(x => `<div class="line-row"><div>À payer le ${fmtDate(x.date)}</div><b style="color:#8A6D00">${R(x.amount)}</b></div>`).join("")}
-      <div class="line-row tot"><div>Payé ${R(p.paid)} · Reste</div><b>${R(p.rest)}</b></div>
-      <div class="row-btns"><button class="btn pri sm" data-profpay="${i}">${ic("plus", 16)} Payer</button><button class="btn line sm" data-profpdf="${i}">${ic("file", 16)} Fiche PDF</button></div>
-    </div>`).join("") || `<div class="card"><div class="sub">Aucun prof avec une paie ce mois.</div></div>`}
+    ${profCasesHTML()}
 
     <h3 class="sec">Encaissements par mois</h3>
     <div class="card">
@@ -1489,9 +1514,7 @@ function viewFinance() {
   bindRows();
   $("#editCh").onclick = chargesForm;
   $("#addExp").onclick = expenseForm;
-  const PP = profPayroll(data, c);
-  document.querySelectorAll("[data-profpay]").forEach(b => b.onclick = () => profPayForm(PP[Number(b.dataset.profpay)]));
-  document.querySelectorAll("[data-profpdf]").forEach(b => b.onclick = () => profPayPDF(PP[Number(b.dataset.profpdf)]).then(() => toast("PDF prêt ✅")).catch(e => { console.error(e); toast("Impossible de créer le PDF"); }));
+  bindProfCases();
   $("#csv").onclick = exportCSV;
 }
 function chargesForm() {

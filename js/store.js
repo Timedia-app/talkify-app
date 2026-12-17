@@ -1,7 +1,7 @@
 import { CONFIG, DEMO } from "./config.js";
 import { SEED } from "./seed.js";
 
-export const COLS = ["groups", "students", "payments", "prospects", "attendance", "expenses", "contacts", "settings", "events"];
+export const COLS = ["groups", "students", "payments", "prospects", "attendance", "expenses", "contacts", "settings", "events", "profpays"];
 export const data = Object.fromEntries(COLS.map(c => [c, []]));
 let listeners = [];
 export const onData = fn => listeners.push(fn);
