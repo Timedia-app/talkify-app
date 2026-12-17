@@ -149,8 +149,15 @@ export function monthCharges(db, c, today = todayISO()) {
     lines.push(line);
     return { g, n, cost: total };
   });
-  const adsDay = c.adsUsdPerDay * c.usdToMad * (1 + c.metaVat / 100);
-  add("Publicité Meta", `${c.adsUsdPerDay} $/jour × ${c.usdToMad} DH${c.metaVat ? " + TVA " + c.metaVat + "%" : ""} = ${Math.round(adsDay)} DH/jour`, adsDay * daysInMonth, adsDay * dayNow, "chaque jour");
+  const toDH = usd => usd * c.usdToMad * (1 + c.metaVat / 100);
+  let adsDay = toDH(c.adsUsdPerDay);
+  const ads = adsOfMonth(db, month);
+  if (ads.days.length) {
+    // dépense réelle Meta jusqu'au dernier jour connu, puis la moyenne des 7 derniers jours pour le reste du mois
+    const last = ads.days[ads.days.length - 1].date, left = daysInMonth - Number(last.slice(8));
+    adsDay = toDH(ads.avg7);
+    add("Publicité Meta (Houda)", `réel Meta : ${ads.usd.toFixed(2)} $ du 01 au ${last.slice(8, 10)}/${last.slice(5, 7)} · ensuite ≈ ${ads.avg7.toFixed(1)} $/jour × ${left} jour(s)`, toDH(ads.usd) + adsDay * left, toDH(ads.usd), "réel");
+  } else add("Publicité Meta", `${c.adsUsdPerDay} $/jour × ${c.usdToMad} DH${c.metaVat ? " + TVA " + c.metaVat + "%" : ""} = ${Math.round(adsDay)} DH/jour`, adsDay * daysInMonth, adsDay * dayNow, "chaque jour");
   // paiements réels des profs (enregistrés dans l'app) : remplacent le « payé » estimé de leurs groupes
   const profPays = profPaysOf(db).filter(e => (e.date || "").startsWith(month));
   const byProf = {};
@@ -220,6 +227,14 @@ export function periodReport(db, c, from, to, today = todayISO()) {
     sessions, monthResp, prime: primeFor(monthResp, c), notDone };
 }
 
+/* dépense pub réelle (collection « adspend », un document par jour, rempli depuis Meta) */
+export function adsOfMonth(db, month) {
+  const days = (db.adspend || []).filter(d => (d.date || "").startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
+  const usd = days.reduce((t, d) => t + Number(d.usd || 0), 0), messages = days.reduce((t, d) => t + Number(d.messages || 0), 0);
+  const l7 = days.slice(-7), avg7 = l7.length ? l7.reduce((t, d) => t + Number(d.usd || 0), 0) / l7.length : 0;
+  const camps = {}; days.forEach(d => Object.entries(d.campaigns || {}).forEach(([k, v]) => camps[k] = (camps[k] || 0) + Number(v)));
+  return { days, usd, messages, avg7, camps };
+}
 /* paiements faits aux profs : collection « profpays » (visible par l'admin et la responsable) */
 export const profPaysOf = db => [...(db.profpays || []), ...(db.expenses || []).filter(e => e.category === "Prof" && e.prof)];
 /* ---------------- Paie des profs : total du mois, payé, reste réparti sur les paiements qui restent ---------------- */
@@ -246,6 +261,16 @@ export function profPayroll(db, c, today = todayISO()) {
       const n = days.length || 1, base = Math.floor(rest / n);
       next = days.map((d, i) => ({ date: d, amount: i < rest - base * n ? base + 1 : base }));
     }
-    return { name: p.name, groups: p.groups, total, paid, rest, pays, next: rest ? next : [] };
+    // détail semaine par semaine (profs payés par séance) : les jours faits, le montant, le jour de paie, payé ou non
+    let weeks = [];
+    if (p.session) {
+      const payDays = [...fr]; const endK = new Date(end + "T00:00:00Z").getUTCDay(); if (!fr.includes(end) && endK >= 1 && endK <= 5) payDays.push(end);
+      let prevD = "", cum = 0;
+      weeks = payDays.map(pd => { const ds = p.sessions.filter(d => d > prevD && d <= pd); prevD = pd; const amount = ds.reduce((t, d) => t + p.rate[d], 0);
+        const before = cum; cum += amount; const covered = Math.max(0, Math.min(amount, paid - before));
+        return { payDay: pd, days: ds, amount, paidPart: covered, status: !amount ? "vide" : covered >= amount ? "payé" : covered > 0 ? "partiel" : pd < today ? "en retard" : "à payer" };
+      }).filter(w => w.amount > 0);
+    }
+    return { name: p.name, groups: p.groups, total, paid, rest, pays, next: rest ? next : [], weeks, rate: p.session ? Object.values(p.rate)[0] : 0 };
   });
 }

@@ -1,7 +1,7 @@
 import { CONFIG, DEMO } from "./config.js";
 import { ic } from "./icons.js";
 import { data, onData, session, initAuth, login, logout, add, update, remove, resetDemo, enablePush, testNotification, ROLE_NAMES, autoPush } from "./store.js";
-import { profPayroll, todayISO, addMonths, addDays, payStatus, isOut, dailySummary, waLink, fmtDate, fmtDH, absenceStreaks, monthEnd, toCollect, monthCharges, dayReport, DEFAULT_CHARGES, primeFor, inscriptionsOf, weekStart, periodReport } from "./logic.js";
+import { adsOfMonth, profPayroll, todayISO, addMonths, addDays, payStatus, isOut, dailySummary, waLink, fmtDate, fmtDH, absenceStreaks, monthEnd, toCollect, monthCharges, dayReport, DEFAULT_CHARGES, primeFor, inscriptionsOf, weekStart, periodReport } from "./logic.js";
 const charges = () => ({ ...DEFAULT_CHARGES, ...(data.settings.find(x => x.id === "charges") || {}) });
 
 const $ = s => document.querySelector(s);
@@ -1402,6 +1402,16 @@ function profCasesHTML() {
     </button>`).join("")}</div>`;
 }
 function bindProfCases() { document.querySelectorAll("[data-prof]").forEach(b => b.onclick = () => profSheet(profPayroll(data, charges())[Number(b.dataset.prof)])); }
+const JOURS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+const dayName = d => JOURS[new Date(d + "T00:00:00Z").getUTCDay()] + " " + d.slice(8, 10) + "/" + d.slice(5, 7);
+function weeksHTML(p) {
+  if (!p.weeks || !p.weeks.length) return "";
+  const col = { "payé": "#00807D", "partiel": "#8A6D00", "à payer": "#8A6D00", "en retard": "#D93B3B" };
+  return `<h3 class="sec" style="margin-top:14px">Détail semaine par semaine</h3>` + p.weeks.map((w, i) => `<div class="card" style="margin-top:8px">
+      <div class="line-row"><div><b>Semaine ${i + 1}</b><small>payée le ${dayName(w.payDay)}</small></div><b style="color:${col[w.status]}">${fmtDH(w.amount)}<small style="font-weight:600">${w.status === "payé" ? "✅ payé" : w.status === "partiel" ? "payé " + fmtDH(w.paidPart) : w.status === "en retard" ? "⚠️ pas encore payé" : "⏳ à payer"}</small></b></div>
+      <div class="sub" style="font-size:13px;line-height:1.7">${w.days.map(dayName).join(" · ")}<br><b>${w.days.length} séance(s) × ${fmtDH(p.rate)} = ${fmtDH(w.amount)}</b></div>
+    </div>`).join("");
+}
 function profSheet(p) {
   if (!p) return;
   sheet(`<h2>Prof ${esc(p.name)}</h2><div class="sub">${p.groups.map(esc).join("<br>")}</div>
@@ -1411,6 +1421,7 @@ function profSheet(p) {
       ${p.next.map(x => `<div class="line-row"><div>⏳ À payer le ${fmtDate(x.date)}</div><b style="color:#8A6D00">${fmtDH(x.amount)}</b></div>`).join("")}
       <div class="line-row tot"><div>Payé ${fmtDH(p.paid)} · Reste</div><b>${fmtDH(p.rest)}</b></div>
     </div>
+    ${weeksHTML(p)}
     <div class="row-btns"><button class="btn pri" id="psPay">${ic("plus", 16)} Enregistrer un paiement</button><button class="btn line" id="psPdf">${ic("file", 16)} Fiche PDF</button></div>`, (root, close) => {
       root.querySelector("#psPay").onclick = () => { close(); profPayForm(p); };
       root.querySelector("#psPdf").onclick = () => profPayPDF(p).then(() => toast("PDF prêt ✅")).catch(e => { console.error(e); toast("Impossible de créer le PDF"); });
@@ -1445,13 +1456,26 @@ async function profPayPDF(p) {
   const row = (l, v, bold, col) => { doc.setTextColor(...MUTE); doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text(l, M, y); doc.setTextColor(...(col || INK)); doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(12); doc.text(v, W - M, y, { align: "right" }); doc.setDrawColor(213, 230, 229); doc.line(M, y + 7, W - M, y + 7); y += 26; };
   doc.setFillColor(232, 247, 246); doc.roundedRect(M, y - 18, W - 2 * M, 40, 8, 8, "F"); doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text("Salaire du mois", M + 14, y + 7); doc.setTextColor(0, 128, 125); doc.text(fmtDH(p.total).replace(/\u202f|\u00a0/g, " "), W - M - 14, y + 7, { align: "right" }); y += 50;
   doc.setTextColor(...MUTE); doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); p.groups.forEach(g => { doc.text("• " + g.replace(/→/g, "-"), M, y); y += 14; }); y += 10;
+  const f = v => fmtDH(v).replace(/\u202f|\u00a0/g, " ");
+  if (p.weeks && p.weeks.length) {
+    doc.setTextColor(0, 128, 125); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(`Détail semaine par semaine (${f(p.rate)} par séance)`, M, y); y += 10;
+    doc.autoTable({ startY: y, margin: { left: M, right: M }, theme: "grid",
+      head: [["Semaine", "Jours de cours", "Séances", "Montant", "Payé le", "État"]],
+      body: p.weeks.map((w, i) => [String(i + 1), w.days.map(dayName).join(", "), String(w.days.length), f(w.amount), dayName(w.payDay), w.status === "partiel" ? "payé " + f(w.paidPart) : w.status]),
+      headStyles: { fillColor: [0, 171, 167], textColor: 255, fontStyle: "bold" }, styles: { fontSize: 9, cellPadding: 5, textColor: INK, valign: "middle" },
+      columnStyles: { 0: { cellWidth: 48, halign: "center" }, 1: { cellWidth: 190 }, 2: { halign: "center" }, 3: { halign: "right", fontStyle: "bold" }, 4: { halign: "center" } },
+      didParseCell: h => { if (h.section === "body" && h.column.index === 5) h.cell.styles.textColor = /payé/.test(h.cell.raw) ? [0, 128, 125] : h.cell.raw === "en retard" ? [217, 59, 59] : [138, 109, 0]; } });
+    y = doc.lastAutoTable.finalY + 18;
+    p.pays.forEach(e => row(`Paiement reçu le ${fmtFull(e.date)}`, f(e.amount), true, [0, 128, 125]));
+  } else {
   doc.setTextColor(0, 128, 125); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(`Réparti sur ${p.pays.length + p.next.length} paiements ce mois`, M, y); y += 22;
   let k = 1;
   p.pays.forEach(e => row(`${k++}. Payé le ${fmtFull(e.date)}`, fmtDH(e.amount).replace(/\u202f|\u00a0/g, " ") + "  (payé)", true, [0, 128, 125]));
   p.next.forEach(x => row(`${k++}. À payer le ${fmtFull(x.date)}`, fmtDH(x.amount).replace(/\u202f|\u00a0/g, " ") + "  (reste)", true, [138, 109, 0]));
+  }
   y += 10; doc.setFillColor(22, 50, 58); doc.roundedRect(M, y, W - 2 * M, 96, 10, 10, "F");
+  if (y > 700) { doc.addPage(); y = 60; }
   const tl = (l, v, yy, col) => { doc.setTextColor(255); doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.text(l, M + 16, yy); doc.setTextColor(...col); doc.setFont("helvetica", "bold"); doc.text(v, W - M - 16, yy, { align: "right" }); };
-  const f = v => fmtDH(v).replace(/\u202f|\u00a0/g, " ");
   tl("Déjà payé", f(p.paid), y + 26, [127, 227, 223]); tl("Reste à payer", f(p.rest), y + 50, [253, 215, 35]); tl("Total du mois", f(p.total), y + 78, [255, 255, 255]);
   doc.setFontSize(8); doc.setTextColor(120); doc.text(`${CONFIG.centerName} · Temara — fiche générée le ${new Date().toLocaleString("fr-FR")}`, M, 822);
   const fname = `talkify-paie-${p.name.normalize("NFD").replace(/[^\w]+/g, "-")}-${mo}.pdf`;
@@ -1459,6 +1483,24 @@ async function profPayPDF(p) {
   else await shareOrDownload(doc.output("blob"), fname);
 }
 
+/* carte « Pub Meta » : dépense réelle du mois, par campagne, et les 7 derniers jours */
+function adsCardHTML(c) {
+  const cur = TODAY().slice(0, 7), a = adsOfMonth(data, cur);
+  const prevM = (() => { let [y, m] = cur.split("-").map(Number); m--; if (!m) { m = 12; y--; } return y + "-" + String(m).padStart(2, "0"); })(), p = adsOfMonth(data, prevM);
+  if (!a.days.length && !p.days.length) return "";
+  const dh = usd => fmtDH(Math.round(usd * c.usdToMad * (1 + c.metaVat / 100)));
+  const last = a.days[a.days.length - 1];
+  return `<h3 class="sec">Publicité Meta — Houda (réel)</h3>
+    <div class="card">
+      <div class="line-row"><div>Dépensé ce mois<small>${a.days.length ? "du 01 au " + fmtDate(last.date) : "rien encore"} · avec TVA ${c.metaVat}%</small></div><b style="text-align:right">${a.usd.toFixed(2)} $<small style="font-weight:500">${dh(a.usd)}</small></b></div>
+      <div class="line-row"><div>Messages reçus ce mois</div><b>${a.messages}</b></div>
+      <div class="line-row"><div>Coût par Message</div><b>${a.messages ? (a.usd / a.messages).toFixed(2) + " $" : "—"}</b></div>
+      <div class="line-row"><div>Moyenne 7 derniers jours</div><b>${a.avg7.toFixed(2)} $/jour</b></div>
+      ${Object.entries(a.camps).map(([k, v]) => `<div class="line-row"><div style="font-size:13px">${esc(k)}</div><b>${v.toFixed(2)} $</b></div>`).join("")}
+      ${a.days.slice(-7).reverse().map(d => `<div class="line-row" style="font-size:13px"><div>${fmtDate(d.date)}<small>${d.messages || 0} Message(s)</small></div><b>${Number(d.usd).toFixed(2)} $</b></div>`).join("")}
+      ${p.days.length ? `<div class="line-row tot"><div>Mois dernier</div><b style="text-align:right">${p.usd.toFixed(2)} $<small style="font-weight:500">${dh(p.usd)} · ${p.messages} Messages</small></b></div>` : ""}
+    </div>`;
+}
 /* ======================= FINANCES (admin) ======================= */
 function viewFinance() {
   if (!isAdmin()) return go("home");
@@ -1499,6 +1541,8 @@ function viewFinance() {
 
     <h3 class="sec">Paie des profs — ce mois</h3>
     ${profCasesHTML()}
+
+    ${adsCardHTML(c)}
 
     <h3 class="sec">Encaissements par mois</h3>
     <div class="card">

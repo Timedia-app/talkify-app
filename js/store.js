@@ -1,7 +1,7 @@
 import { CONFIG, DEMO } from "./config.js";
 import { SEED } from "./seed.js";
 
-export const COLS = ["groups", "students", "payments", "prospects", "attendance", "expenses", "contacts", "settings", "events", "profpays"];
+export const COLS = ["groups", "students", "payments", "prospects", "attendance", "expenses", "contacts", "settings", "events", "profpays", "adspend"];
 export const data = Object.fromEntries(COLS.map(c => [c, []]));
 let listeners = [];
 export const onData = fn => listeners.push(fn);
@@ -82,7 +82,7 @@ export async function logout() {
 
 function subscribeAll() {
   COLS.forEach(c => {
-    if (["expenses", "settings", "events"].includes(c) && session.user.role !== "admin") return;
+    if (["expenses", "settings", "events", "adspend"].includes(c) && session.user.role !== "admin") return;
     fb.fs.onSnapshot(fb.fs.collection(fb.db, c), snap => {
       data[c] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       emit();
@@ -117,7 +117,7 @@ function describe(op, col, obj, prev) {
   return null;
 }
 async function logEvent(op, col, obj, prev) {
-  if (!session.user || session.user.role === "admin" || ["events", "settings", "expenses"].includes(col)) return;
+  if (!session.user || session.user.role === "admin" || ["events", "settings", "expenses", "adspend"].includes(col)) return;
   const d = describe(op, col, obj || {}, prev); if (!d) return;
   const ev = { type: d[0], text: d[1], by: session.user.name, at: new Date().toISOString() };
   if (DEMO) { data.events.push({ id: uid(), ...ev }); return; }

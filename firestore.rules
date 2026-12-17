@@ -22,6 +22,7 @@ service cloud.firestore {
     }
     match /expenses/{id} { allow read, write: if isAdmin(); }
     match /settings/{id} { allow read, write: if isAdmin(); }
+    match /adspend/{id} { allow read, write: if isAdmin(); }
     // journal d'activité : la responsable écrit, seul l'admin lit
     match /events/{id} { allow create: if isStaff(); allow read, delete: if isAdmin(); }
   }
