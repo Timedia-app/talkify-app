@@ -148,7 +148,16 @@ export function monthCharges(db, c, today = todayISO()) {
   });
   const adsDay = c.adsUsdPerDay * c.usdToMad * (1 + c.metaVat / 100);
   add("Publicité Meta", `${c.adsUsdPerDay} $/jour × ${c.usdToMad} DH${c.metaVat ? " + TVA " + c.metaVat + "%" : ""} = ${Math.round(adsDay)} DH/jour`, adsDay * daysInMonth, adsDay * dayNow, "chaque jour");
-  (db.expenses || []).filter(e => (e.date || "").startsWith(month)).forEach(e => add(e.category, (e.note || "") + " · " + e.date.slice(8, 10) + "/" + e.date.slice(5, 7), Number(e.amount), e.date <= today ? Number(e.amount) : 0, "le " + e.date.slice(8, 10)));
+  // paiements réels des profs (enregistrés dans l'app) : remplacent le « payé » estimé de leurs groupes
+  const profPays = (db.expenses || []).filter(e => (e.date || "").startsWith(month) && e.category === "Prof" && e.prof);
+  const byProf = {};
+  lines.filter(l => l.group).forEach(l => { const k = (l.group.prof || "").trim().toLowerCase(); (byProf[k] = byProf[k] || []).push(l); });
+  Object.entries(byProf).forEach(([k, ls]) => {
+    const paid = profPays.filter(e => e.prof.trim().toLowerCase() === k).reduce((t, e) => t + Number(e.amount), 0);
+    if (!paid) return; const tot = ls.reduce((t, l) => t + l.total, 0) || 1;
+    ls.forEach(l => { l.paid = paid * l.total / tot; l.when += " · payé réel"; });
+  });
+  (db.expenses || []).filter(e => (e.date || "").startsWith(month) && !(e.category === "Prof" && e.prof)).forEach(e => add(e.category, (e.note || "") + " · " + e.date.slice(8, 10) + "/" + e.date.slice(5, 7), Number(e.amount), e.date <= today ? Number(e.amount) : 0, "le " + e.date.slice(8, 10)));
   const totalMonth = lines.reduce((t, l) => t + l.total, 0), toDate = lines.reduce((t, l) => t + l.paid, 0);
   const nextFri = fr.find(f => f > today);
   const nextFriAmount = nextFri ? perFri + groups.reduce((t, x) => {
@@ -162,7 +171,7 @@ export function monthCharges(db, c, today = todayISO()) {
   const expected = cashed + toCollect(db, today).mAmt + db.students.filter(s => !isOut(s)).reduce((t, s) => t + Number(s.balance || 0), 0);
   const avg = actives.length ? actives.reduce((t, s) => t + Number(s.monthly || 0), 0) / actives.length : 850;
   const gap = totalMonth - expected;
-  const extra = (db.expenses || []).filter(e => (e.date || "").startsWith(month)).reduce((t, e) => t + Number(e.amount), 0);
+  const extra = (db.expenses || []).filter(e => (e.date || "").startsWith(month) && !(e.category === "Prof" && e.prof)).reduce((t, e) => t + Number(e.amount), 0);
   return { lines, groups, adsIns, prime, adsDay, adsToDate: adsDay * dayNow, adsMonth: adsDay * daysInMonth, extra, totalMonth, toDate,
     cashed, expected, resultNow: cashed - toDate, resultForecast: expected - totalMonth, nextFri, nextFriAmount,
     studentsToBreakEven: gap > 0 ? Math.ceil(gap / avg) : 0, avg, daysInMonth, dayNow, fridays: fr };
@@ -206,4 +215,23 @@ export function periodReport(db, c, from, to, today = todayISO()) {
     answered: contacts.filter(x => ["Répondu", "Va payer", "Payé", "Inscrit", "RDV pris"].includes(x.result)).length,
     prosNew, prosContacted: new Set(contacts.filter(x => x.type === "prospect").map(x => x.targetId)).size,
     sessions, monthResp, prime: primeFor(monthResp, c), notDone };
+}
+
+/* ---------------- Paie des profs : total du mois, payé, reste réparti sur les paiements qui restent ---------------- */
+export function profPayroll(db, c, today = todayISO()) {
+  const month = today.slice(0, 7), end = monthEnd(today), m = monthCharges(db, c, today);
+  const profs = {};
+  m.lines.filter(l => l.group).forEach(l => {
+    const name = (l.group.prof || "Prof").trim(), k = name.toLowerCase();
+    const p = profs[k] = profs[k] || { name, total: 0, groups: [] };
+    p.total += l.total; p.groups.push((l.group.schedule || l.group.name) + " : " + l.detail);
+  });
+  const fr = fridaysOf(month);
+  return Object.values(profs).filter(p => p.total > 0).map(p => {
+    const pays = (db.expenses || []).filter(e => (e.date || "").startsWith(month) && e.category === "Prof" && (e.prof || "").trim().toLowerCase() === p.name.toLowerCase()).sort((a, b) => a.date.localeCompare(b.date));
+    const total = Math.round(p.total), paid = pays.reduce((t, e) => t + Number(e.amount), 0), rest = Math.max(0, total - paid);
+    const days = fr.filter(f => f >= today); if (!fr.includes(end) && end >= today) days.push(end);
+    const n = days.length || 1, base = Math.floor(rest / n), next = days.map((d, i) => ({ date: d, amount: i < rest - base * n ? base + 1 : base }));
+    return { name: p.name, groups: p.groups, total, paid, rest, pays, next: rest ? next : [] };
+  });
 }

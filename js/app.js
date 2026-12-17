@@ -1,7 +1,7 @@
 import { CONFIG, DEMO } from "./config.js";
 import { ic } from "./icons.js";
 import { data, onData, session, initAuth, login, logout, add, update, remove, resetDemo, enablePush, testNotification, ROLE_NAMES, autoPush } from "./store.js";
-import { todayISO, addMonths, addDays, payStatus, isOut, dailySummary, waLink, fmtDate, fmtDH, absenceStreaks, monthEnd, toCollect, monthCharges, dayReport, DEFAULT_CHARGES, primeFor, inscriptionsOf, weekStart, periodReport } from "./logic.js";
+import { profPayroll, todayISO, addMonths, addDays, payStatus, isOut, dailySummary, waLink, fmtDate, fmtDH, absenceStreaks, monthEnd, toCollect, monthCharges, dayReport, DEFAULT_CHARGES, primeFor, inscriptionsOf, weekStart, periodReport } from "./logic.js";
 const charges = () => ({ ...DEFAULT_CHARGES, ...(data.settings.find(x => x.id === "charges") || {}) });
 
 const $ = s => document.querySelector(s);
@@ -1385,6 +1385,49 @@ function insByMonthTable() {
     <div class="sub" style="font-size:12px;color:var(--mute);margin-top:8px">Un élève compte dans le mois de son 1er paiement. « Autre » = recommandation, etc. « Partis » = inscrits ce mois-là qui ne sont plus là.</div>`;
 }
 
+
+function profPayForm(p) {
+  if (!p) return;
+  const sug = p.next[0] ? p.next[0].amount : p.rest;
+  sheet(`<h2>Payer ${esc(p.name)}</h2><div class="sub">Ce mois : ${fmtDH(p.total)} · déjà payé ${fmtDH(p.paid)} · reste ${fmtDH(p.rest)}</div>
+    <div class="grid2" style="margin-top:12px"><div><label class="f">Montant (DH)</label><input id="ppAmt" type="number" inputmode="numeric" value="${sug}"></div><div><label class="f">Date</label><input id="ppDate" type="date" value="${TODAY()}"></div></div>
+    <label class="f">Note</label><input id="ppNote" placeholder="Virement, espèces…">
+    <div class="row-btns"><button class="btn pri" id="ppSave">Enregistrer le paiement</button></div>`, (root, close) => {
+      root.querySelector("#ppSave").onclick = async () => {
+        const amount = Number(val(root, "ppAmt")); if (!amount) return toast("Montant ?");
+        await add("expenses", { category: "Prof", prof: p.name, amount, date: val(root, "ppDate"), note: val(root, "ppNote") }); close(); toast("Paiement enregistré ✅");
+      };
+    });
+}
+async function profPayPDF(p) {
+  if (!p) return;
+  if (!window.jspdf) { await loadScript("js/vendor/jspdf.umd.min.js"); await loadScript("js/vendor/jspdf.plugin.autotable.min.js"); }
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: "pt", format: "a4" });
+  const M = 50, W = 595, INK = [22, 50, 58], MUTE = [95, 122, 128];
+  const MN = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  const mo = TODAY().slice(0, 7), mName = MN[Number(mo.slice(5)) - 1] + " " + mo.slice(0, 4);
+  doc.setFillColor(0, 171, 167); doc.rect(0, 0, W, 96, "F"); doc.setFillColor(253, 215, 35); doc.rect(0, 96, W, 4, "F");
+  try { const img = await fetch("icons/logo-header.png").then(r => r.blob()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })); doc.addImage(img, "PNG", M, 16, 62, 63); } catch (e) {}
+  doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text(`Paie du professeur ${p.name}`, M + 78, 48);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text(`${CONFIG.centerName} — mois de ${mName}`, M + 78, 68);
+  let y = 132;
+  const row = (l, v, bold, col) => { doc.setTextColor(...MUTE); doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.text(l, M, y); doc.setTextColor(...(col || INK)); doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(12); doc.text(v, W - M, y, { align: "right" }); doc.setDrawColor(213, 230, 229); doc.line(M, y + 7, W - M, y + 7); y += 26; };
+  doc.setFillColor(232, 247, 246); doc.roundedRect(M, y - 18, W - 2 * M, 40, 8, 8, "F"); doc.setTextColor(...INK); doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text("Salaire du mois", M + 14, y + 7); doc.setTextColor(0, 128, 125); doc.text(fmtDH(p.total).replace(/\u202f|\u00a0/g, " "), W - M - 14, y + 7, { align: "right" }); y += 50;
+  doc.setTextColor(...MUTE); doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); p.groups.forEach(g => { doc.text("• " + g.replace(/→/g, "-"), M, y); y += 14; }); y += 10;
+  doc.setTextColor(0, 128, 125); doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text(`Réparti sur ${p.pays.length + p.next.length} paiements ce mois`, M, y); y += 22;
+  let k = 1;
+  p.pays.forEach(e => row(`${k++}. Payé le ${fmtFull(e.date)}`, fmtDH(e.amount).replace(/\u202f|\u00a0/g, " ") + "  (payé)", true, [0, 128, 125]));
+  p.next.forEach(x => row(`${k++}. À payer le ${fmtFull(x.date)}`, fmtDH(x.amount).replace(/\u202f|\u00a0/g, " ") + "  (reste)", true, [138, 109, 0]));
+  y += 10; doc.setFillColor(22, 50, 58); doc.roundedRect(M, y, W - 2 * M, 96, 10, 10, "F");
+  const tl = (l, v, yy, col) => { doc.setTextColor(255); doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.text(l, M + 16, yy); doc.setTextColor(...col); doc.setFont("helvetica", "bold"); doc.text(v, W - M - 16, yy, { align: "right" }); };
+  const f = v => fmtDH(v).replace(/\u202f|\u00a0/g, " ");
+  tl("Déjà payé", f(p.paid), y + 26, [127, 227, 223]); tl("Reste à payer", f(p.rest), y + 50, [253, 215, 35]); tl("Total du mois", f(p.total), y + 78, [255, 255, 255]);
+  doc.setFontSize(8); doc.setTextColor(120); doc.text(`${CONFIG.centerName} · Temara — fiche générée le ${new Date().toLocaleString("fr-FR")}`, M, 822);
+  const fname = `talkify-paie-${p.name.normalize("NFD").replace(/[^\w]+/g, "-")}-${mo}.pdf`;
+  if (NATIVE) await saveNativeFile(fname, doc.output("datauristring").split(",")[1], "application/pdf");
+  else await shareOrDownload(doc.output("blob"), fname);
+}
+
 /* ======================= FINANCES (admin) ======================= */
 function viewFinance() {
   if (!isAdmin()) return go("home");
@@ -1423,6 +1466,15 @@ function viewFinance() {
       <div class="row-btns"><button class="btn ghost sm" id="addExp">${ic("plus", 16)} Autre dépense</button><button class="btn line sm" id="csv">${ic("download", 16)} Export CSV</button></div>
     </div>
 
+    <h3 class="sec">Paie des profs — ce mois</h3>
+    ${profPayroll(data, c).map((p, i) => `<div class="card">
+      <div class="line-row"><div><b style="font-size:17px">${esc(p.name)}</b><small>${p.groups.map(esc).join("<br>")}</small></div><b>${R(p.total)}</b></div>
+      ${p.pays.map(e => `<div class="line-row"><div>Payé le ${fmtDate(e.date)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</div><b style="color:var(--teal-d,#00807D)">${R(e.amount)}</b></div>`).join("")}
+      ${p.next.map(x => `<div class="line-row"><div>À payer le ${fmtDate(x.date)}</div><b style="color:#8A6D00">${R(x.amount)}</b></div>`).join("")}
+      <div class="line-row tot"><div>Payé ${R(p.paid)} · Reste</div><b>${R(p.rest)}</b></div>
+      <div class="row-btns"><button class="btn pri sm" data-profpay="${i}">${ic("plus", 16)} Payer</button><button class="btn line sm" data-profpdf="${i}">${ic("file", 16)} Fiche PDF</button></div>
+    </div>`).join("") || `<div class="card"><div class="sub">Aucun prof avec une paie ce mois.</div></div>`}
+
     <h3 class="sec">Encaissements par mois</h3>
     <div class="card">
       <div class="chart">${months.map((mo, i) => `<div class="${mo === cur ? "cur" : ""}"><span style="font-weight:600;color:var(--ink)">${inc[i] ? Math.round(inc[i] / 100) / 10 + "k" : ""}</span><i style="height:${inc[i] / max * 100}px"></i>${MN[Number(mo.slice(5)) - 1]}</div>`).join("")}</div>
@@ -1437,6 +1489,9 @@ function viewFinance() {
   bindRows();
   $("#editCh").onclick = chargesForm;
   $("#addExp").onclick = expenseForm;
+  const PP = profPayroll(data, c);
+  document.querySelectorAll("[data-profpay]").forEach(b => b.onclick = () => profPayForm(PP[Number(b.dataset.profpay)]));
+  document.querySelectorAll("[data-profpdf]").forEach(b => b.onclick = () => profPayPDF(PP[Number(b.dataset.profpdf)]).then(() => toast("PDF prêt ✅")).catch(e => { console.error(e); toast("Impossible de créer le PDF"); }));
   $("#csv").onclick = exportCSV;
 }
 function chargesForm() {
