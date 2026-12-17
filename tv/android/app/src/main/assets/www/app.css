@@ -1,0 +1,120 @@
+@font-face{font-family:Poppins;font-weight:500;src:url(fonts/poppins-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:600;src:url(fonts/poppins-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Poppins;font-weight:700;src:url(fonts/poppins-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Cairo;font-weight:400;src:url(fonts/cairo-arabic-400-normal.woff2) format("woff2")}
+@font-face{font-family:Cairo;font-weight:700;src:url(fonts/cairo-arabic-700-normal.woff2) format("woff2")}
+@font-face{font-family:Cairo;font-weight:800;src:url(fonts/cairo-arabic-800-normal.woff2) format("woff2")}
+
+:root{--t:#00A99D;--td:#00877E;--tx:#06403C;--y:#FFC93C;--w:#fff;--ok:#18a558;--no:#e5484d}
+*{box-sizing:border-box;margin:0;padding:0}
+/* 1rem = 20px sur un écran 1920 : tout s'adapte à la taille de la télé */
+html{font-size:calc(100vw / 96)}
+html,body{height:100%;overflow:hidden}
+body{font-family:Poppins,Cairo,sans-serif;font-weight:500;color:var(--w);
+  background:radial-gradient(120% 90% at 85% 0%,#12bfb2 0%,var(--t) 45%,var(--td) 100%);
+  -webkit-user-select:none;user-select:none;cursor:default}
+.de{direction:ltr;unicode-bidi:isolate;font-family:Poppins,sans-serif}
+.ar{direction:rtl;font-family:Cairo,sans-serif}
+#app{position:absolute;inset:0 0 3.4rem 0;padding:1.6rem 3rem 0;display:flex;flex-direction:column}
+
+/* barre du haut */
+.top{display:flex;align-items:center;gap:1.2rem;height:4.6rem;flex:none}
+.top img{height:4.2rem}
+.top .where{flex:1;display:flex;flex-direction:column;justify-content:center}
+.top .where b{font-size:1.9rem;font-weight:700;line-height:1.25}
+.top .where span{font-family:Cairo,Poppins,sans-serif;font-size:1.25rem;opacity:.9}
+.top .count{font-size:1.5rem;font-weight:700;background:rgba(255,255,255,.18);padding:.35rem 1.2rem;border-radius:2rem;direction:ltr}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+
+/* éléments navigables à la télécommande */
+.f{transition:transform .12s,box-shadow .12s;outline:0 solid transparent}
+.f.on{transform:scale(1.045);outline:.32rem solid var(--y);box-shadow:0 1rem 2.4rem rgba(0,0,0,.28);z-index:2}
+.card{background:var(--w);color:var(--tx);border-radius:1.4rem;position:relative}
+
+/* accueil */
+.home{align-items:center;text-align:center}
+.home .logo{height:15rem;margin-bottom:.6rem}
+.home h1{font-family:Cairo,Poppins,sans-serif;font-weight:800;font-size:2.3rem;margin-bottom:2rem}
+.levels{display:flex;gap:2rem;direction:ltr;justify-content:center}
+.lvl{width:21rem;height:15rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem}
+.lvl b{font-size:5.4rem;font-weight:700;color:var(--t);line-height:1.1}
+.lvl span{font-family:Cairo,Poppins,sans-serif;font-weight:700;font-size:1.45rem}
+.lvl small{font-family:Cairo,Poppins,sans-serif;font-size:1.15rem;opacity:.7}
+.lvl.soon{background:rgba(255,255,255,.22);color:var(--w)}
+.lvl.soon b{color:var(--w)}
+.tag{position:absolute;top:.9rem;right:.9rem;background:var(--y);color:var(--tx);font-family:Cairo,Poppins,sans-serif;font-weight:800;font-size:1rem;padding:.1rem .9rem;border-radius:1rem}
+
+/* liste des leçons */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.3rem;direction:ltr}
+.les{height:11.6rem;padding:1.1rem 1.3rem;display:flex;flex-direction:column;justify-content:space-between}
+.les i{font-style:normal;font-weight:700;font-size:1.05rem;color:var(--t);letter-spacing:.06em}
+.les b{font-size:1.55rem;font-weight:700;line-height:1.2}
+.les span{font-family:Cairo,Poppins,sans-serif;font-weight:700;font-size:1.2rem;opacity:.75;direction:rtl;text-align:right}
+
+/* menu d'une leçon */
+.parts{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6rem;direction:ltr}
+.part{height:21rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;text-align:center}
+.part .ic{width:7rem;height:7rem;border-radius:50%;background:var(--t);color:var(--w);display:flex;align-items:center;justify-content:center;font-size:3.2rem;font-weight:700;margin-bottom:.6rem}
+.part b{font-size:2.1rem;font-weight:700}
+.part span{font-family:Cairo,Poppins,sans-serif;font-weight:700;font-size:1.6rem;color:var(--t)}
+.part small{font-family:Cairo,Poppins,sans-serif;font-size:1.15rem;opacity:.65}
+
+/* vocabulaire */
+.word{align-self:center;width:66rem;height:30rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}
+.word .w{font-size:6.2rem;font-weight:700;line-height:1.15}
+em{font-style:normal;color:var(--t)}
+.word .w.long{font-size:4.4rem}
+.word .tr{font-family:Cairo,Poppins,sans-serif;font-weight:800;font-size:3.6rem;margin-top:1.6rem;color:var(--td);min-height:6rem}
+.word .tr.hide{color:transparent;background:repeating-linear-gradient(45deg,#e3f4f2,#e3f4f2 .7rem,#d2ecea .7rem,#d2ecea 1.4rem);border-radius:1rem;width:26rem}
+.dots{display:flex;gap:.45rem;justify-content:center;margin-top:1.6rem;direction:ltr}
+.dots i{width:.8rem;height:.8rem;border-radius:50%;background:rgba(255,255,255,.35)}
+.dots i.c{background:var(--y);transform:scale(1.35)}
+.recap{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem 1.2rem;direction:ltr}
+.recap div{background:var(--w);color:var(--tx);border-radius:.8rem;padding:.55rem 1.1rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:1.3rem;font-weight:600}
+.recap div span{direction:rtl;unicode-bidi:isolate;font-family:Cairo,Poppins,sans-serif;font-weight:700;color:var(--td);font-size:1.25rem}
+
+/* grammaire */
+.slide{padding:2rem 2.6rem;align-self:stretch}
+.slide h2{font-size:2.5rem;font-weight:700;color:var(--t);margin-bottom:.8rem;text-align:left;direction:ltr}
+.slide h2{display:flex;align-items:baseline;gap:1.2rem}
+.slide h2 .ar{font-weight:800;color:var(--tx);font-size:1.9rem}
+.slide p{font-family:Cairo,Poppins,sans-serif;font-weight:700;font-size:1.75rem;line-height:1.65;margin-bottom:.4rem}
+.slide p .de{font-weight:700;color:var(--td)}
+.ex{display:grid;grid-template-columns:1fr 1fr;gap:.55rem 1.4rem;margin-top:1.1rem;direction:ltr}
+.ex div{background:#e9f7f5;border-radius:.8rem;padding:.6rem 1.2rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:1.7rem;font-weight:600}
+.ex div span{direction:rtl;unicode-bidi:isolate;font-family:Cairo,Poppins,sans-serif;font-weight:700;font-size:1.4rem;color:var(--td);text-align:right}
+.ex.one{grid-template-columns:1fr}
+
+/* dialogue */
+.dlg{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 2.5rem);mask-image:linear-gradient(to bottom,transparent 0,#000 2.5rem);flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:.7rem;direction:ltr;padding-bottom:.4rem}
+.line{display:flex;gap:1rem;align-items:flex-start;max-width:74rem}
+.line.b{align-self:flex-end;flex-direction:row-reverse}
+.line .who{flex:none;min-width:3.4rem;height:3.4rem;padding:0 .9rem;border-radius:1.7rem;background:var(--y);color:var(--tx);font-weight:700;font-size:1.2rem;display:flex;align-items:center;justify-content:center}
+.line .bub{background:var(--w);color:var(--tx);border-radius:1.2rem;padding:.6rem 1.4rem}
+.line .bub b{display:block;font-size:1.85rem;font-weight:600;line-height:1.3}
+.line .bub span{display:block;font-family:Cairo,Poppins,sans-serif;font-weight:700;font-size:1.3rem;color:var(--td);direction:rtl;text-align:right}
+.line.b .bub{background:#e3f6f4}
+.line.last .bub{outline:.25rem solid var(--y)}
+
+/* exercices */
+.q{font-size:3.1rem;font-weight:700;text-align:center;margin-bottom:2.2rem;line-height:1.4}
+.q.ar{font-family:Cairo,Poppins,sans-serif;font-weight:800}
+.q u{text-decoration:none;display:inline-block;min-width:7rem;border-bottom:.3rem solid var(--y);color:var(--y);margin:0 .4rem}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:1.3rem;direction:ltr;padding:0 6rem}
+.opt{padding:1.3rem 1.6rem;font-size:2.2rem;font-weight:600;text-align:center;min-height:6.4rem;display:flex;align-items:center;justify-content:center}
+.opt.ar{font-family:Cairo,Poppins,sans-serif;font-weight:800}
+.opt.good{background:var(--ok);color:var(--w)}
+.opt.bad{background:var(--no);color:var(--w)}
+.opt.dim{opacity:.55}
+.verdict{text-align:center;font-family:Cairo,Poppins,sans-serif;font-weight:800;font-size:2rem;margin-top:1.6rem;min-height:3rem}
+.score{align-items:center;text-align:center}
+.score .big{font-size:9rem;font-weight:700;color:var(--y);direction:ltr;line-height:1.1}
+.score h2{font-family:Cairo,Poppins,sans-serif;font-weight:800;font-size:2.6rem;margin:.4rem 0 2rem}
+.btns{display:flex;gap:1.6rem;justify-content:center}
+.btn{padding:1rem 2.6rem;font-family:Cairo,Poppins,sans-serif;font-weight:800;font-size:1.7rem}
+
+/* aide en bas + messages */
+#hint{position:absolute;left:0;right:0;bottom:0;height:3.4rem;display:flex;align-items:center;justify-content:center;gap:2.4rem;font-family:Cairo,Poppins,sans-serif;font-weight:700;font-size:1.2rem;background:rgba(0,0,0,.16)}
+#hint kbd{font-family:Poppins;font-weight:700;background:var(--w);color:var(--tx);border-radius:.5rem;padding:.05rem .7rem;margin-left:.5rem;direction:ltr;display:inline-block}
+#toast{position:absolute;left:50%;bottom:5rem;transform:translateX(-50%);background:var(--tx);color:var(--w);font-family:Cairo,Poppins,sans-serif;font-weight:700;font-size:1.4rem;padding:.7rem 2rem;border-radius:2rem;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
