@@ -1519,7 +1519,7 @@ function viewFinance() {
 }
 function chargesForm() {
   const c = charges();
-  const F = [["loyer", "Loyer"], ["syndic", "Syndic"], ["respSalary", "Salaire responsable classe"], ["primeLow", "Prime : DH par inscription (début)"], ["primeLimit", "… pour les X premières"], ["primeHigh", "Prime : DH après X inscriptions"], ["primeAdsOnly", "Prime seulement inscriptions Ads (1=oui, 0=non)"],
+  const F = [["loyer", "Loyer"], ["syndic", "Syndic"], ["wifi", "Wifi"], ["respSalary", "Salaire responsable classe"], ["primeLow", "Prime : DH par inscription (début)"], ["primeLimit", "… pour les X premières"], ["primeHigh", "Prime : DH après X inscriptions"], ["primeAdsOnly", "Prime seulement inscriptions Ads (1=oui, 0=non)"],
     ["profFull", "Prof : groupe plein"], ["profSmall", "Prof : petit groupe"], ["profThreshold", "Groupe plein à partir de (élèves)"],
     ["adsUsdPerDay", "Pub : $ par jour"], ["usdToMad", "1 $ = ? DH"], ["metaVat", "TVA Meta (%)"]];
   sheet(`<h2>Charges fixes</h2><div class="sub">Utilisées pour calculer le bénéfice chaque jour</div>
@@ -1537,14 +1537,14 @@ function groupForm(g = null) {
     <label class="f">Nom</label><input id="gName" value="${esc(v.name)}" placeholder="Soir 19:00–21:00">
     <div class="grid2"><div><label class="f">Prof</label><input id="gProf" value="${esc(v.prof)}"></div><div><label class="f">Horaire</label><input id="gSch" value="${esc(v.schedule)}"></div></div>
     <div class="grid2"><div><label class="f">Niveau</label><input id="gLvl" value="${esc(v.level)}"></div><div><label class="f">Places</label><input id="gCap" type="number" value="${esc(v.capacity)}"></div></div>
-    <div class="grid2"><div><label class="f">Date de début du groupe</label><input id="gStart" type="date" value="${esc(v.startDate || TODAY())}"></div><div></div></div>
+    <div class="grid2"><div><label class="f">Date de début du groupe</label><input id="gStart" type="date" value="${esc(v.startDate || TODAY())}"></div><div><label class="f">Prof payé à partir du</label><input id="gPayFrom" type="date" value="${esc(v.payFrom || "")}"></div></div>
     <label class="f">Paie du prof pour ce groupe</label>
     <div class="grid2"><div><select id="gPayMode"><option value="">Règle générale (2 400 / 500)</option><option value="m" ${Number(v.payMonthly) > 0 ? "selected" : ""}>Par mois (DH)</option><option value="s" ${Number(v.paySession) > 0 ? "selected" : ""}>Par séance (DH)</option></select></div><div><input id="gPay" type="number" inputmode="numeric" placeholder="Montant" value="${esc(Number(v.paySession) > 0 ? v.paySession : Number(v.payMonthly) > 0 ? v.payMonthly : "")}"></div></div>
     <div class="row-btns"><button class="btn line" id="gSee">👀 Voir les élèves</button><button class="btn pri" id="gSave">Enregistrer</button></div>`,
     (root, close) => {
       root.querySelector("#gSave").onclick = async () => {
         const pm = val(root, "gPayMode"), pv = Number(val(root, "gPay")) || 0;
-        const o = { name: val(root, "gName"), prof: val(root, "gProf"), schedule: val(root, "gSch"), level: val(root, "gLvl"), capacity: Number(val(root, "gCap")) || 12, startDate: val(root, "gStart"),
+        const o = { name: val(root, "gName"), prof: val(root, "gProf"), schedule: val(root, "gSch"), level: val(root, "gLvl"), capacity: Number(val(root, "gCap")) || 12, startDate: val(root, "gStart"), payFrom: val(root, "gPayFrom"),
           payMonthly: pm === "m" ? pv : 0, paySession: pm === "s" ? pv : 0 };
         if (!o.name) return toast("Nom ?");
         g ? await update("groups", g.id, o) : await add("groups", o); close(); toast("Enregistré ✅");

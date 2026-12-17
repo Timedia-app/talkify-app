@@ -82,7 +82,7 @@ export function toCollect(db, today = todayISO()) {
 
 /* ---------------- Charges & rentabilité ---------------- */
 export const DEFAULT_CHARGES = {
-  loyer: 6200, syndic: 100, respSalary: 2400, primeLow: 50, primeHigh: 100, primeLimit: 10, primeAdsOnly: 1,
+  loyer: 6200, syndic: 100, wifi: 400, respSalary: 2400, primeLow: 50, primeHigh: 100, primeLimit: 10, primeAdsOnly: 1,
   profFull: 2400, profSmall: 500, profThreshold: 4,
   adsUsdPerDay: 7, usdToMad: 10, metaVat: 20
 };
@@ -112,6 +112,7 @@ export function monthCharges(db, c, today = todayISO()) {
   const add = (label, detail, total, paid, when) => lines.push({ label, detail, total, paid, when });
   add("Loyer", "payé", c.loyer, c.loyer, "début du mois");
   add("Syndic", "payé", c.syndic, c.syndic, "début du mois");
+  if (Number(c.wifi) > 0) add("Wifi", "internet du centre", Number(c.wifi), Number(c.wifi), "chaque mois");
   // responsable : salaire + prime, chaque vendredi
   const adsIns = inscriptionsOf(db, c, month + "-01", end).length;
   const prime = primeFor(adsIns, c);
@@ -123,7 +124,7 @@ export function monthCharges(db, c, today = todayISO()) {
   const weekdays = (from, to) => { const out = []; for (let d = new Date(from + "T00:00:00Z"); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1)) { const k = d.getUTCDay(); if (k >= 1 && k <= 5) out.push(d.toISOString().slice(0, 10)); } return out; };
   const groups = db.groups.map(g => {
     const n = actives.filter(s => s.groupId === g.id).length, full = n >= c.profThreshold;
-    const start = g.startDate || "";
+    const start = g.payFrom || g.startDate || ""; // le prof est payé à partir de sa 1re séance
     const startedLate = start && start.slice(0, 7) === month;
     const payFr = fr.filter(f => !start || f > start); // payé à partir du vendredi qui suit le début
     let total, paid, when, detail;
@@ -143,7 +144,9 @@ export function monthCharges(db, c, today = todayISO()) {
       else { const started = !start || start <= end; total = started ? base : 0; paid = today >= end ? total : 0; when = "fin du mois"; }
       detail = `${n} élève(s) → ${full ? "groupe plein" : n ? "petit groupe" : "pas d'élève"}`;
     }
-    lines.push({ label: `Prof ${g.prof} — ${g.schedule || g.name}`, detail: detail + (startedLate ? " · a commencé le " + start.slice(8, 10) + "/" + start.slice(5, 7) : ""), total, paid, when, group: g });
+    const line = { label: `Prof ${g.prof} — ${g.schedule || g.name}`, detail: detail + (startedLate ? " · a commencé le " + start.slice(8, 10) + "/" + start.slice(5, 7) : ""), total, paid, when, group: g };
+    if (Number(g.paySession) > 0) { line.sessionRate = Number(g.paySession); line.sessionDays = weekdays(start && start > month + "-01" ? start : month + "-01", end); }
+    lines.push(line);
     return { g, n, cost: total };
   });
   const adsDay = c.adsUsdPerDay * c.usdToMad * (1 + c.metaVat / 100);
@@ -161,7 +164,7 @@ export function monthCharges(db, c, today = todayISO()) {
   const totalMonth = lines.reduce((t, l) => t + l.total, 0), toDate = lines.reduce((t, l) => t + l.paid, 0);
   const nextFri = fr.find(f => f > today);
   const nextFriAmount = nextFri ? perFri + groups.reduce((t, x) => {
-    const g = x.g, st = g.startDate;
+    const g = x.g, st = g.payFrom || g.startDate;
     if (st && nextFri <= st) return t;
     if (Number(g.paySession) > 0) { const prev = fr.filter(f => f < nextFri).pop(); const from = prev ? prev : month + "-01"; return t + Number(g.paySession) * weekdays(from, nextFri).filter(d => d > (prev || "") && (!st || d >= st)).length; }
     if (Number(g.payMonthly) > 0) return t + Number(g.payMonthly) / fr.length;
@@ -225,15 +228,24 @@ export function profPayroll(db, c, today = todayISO()) {
   const profs = {};
   m.lines.filter(l => l.group).forEach(l => {
     const name = (l.group.prof || "Prof").trim(), k = name.toLowerCase();
-    const p = profs[k] = profs[k] || { name, total: 0, groups: [] };
-    p.total += l.total; p.groups.push((l.group.schedule || l.group.name) + " : " + l.detail);
+    const p = profs[k] = profs[k] || { name, total: 0, groups: [], sessions: [], rate: {}, session: false };
+    p.total += l.total;
+    if (l.sessionDays) { p.session = true; l.sessionDays.forEach(d => { if (!p.rate[d]) p.sessions.push(d); p.rate[d] = (p.rate[d] || 0) + l.sessionRate; }); p.sessions.sort(); } p.groups.push((l.group.schedule || l.group.name) + " : " + l.detail);
   });
   const fr = fridaysOf(month);
   return Object.values(profs).filter(p => p.total > 0).map(p => {
     const pays = profPaysOf(db).filter(e => (e.date || "").startsWith(month) && (e.prof || "").trim().toLowerCase() === p.name.toLowerCase()).sort((a, b) => a.date.localeCompare(b.date));
     const total = Math.round(p.total), paid = pays.reduce((t, e) => t + Number(e.amount), 0), rest = Math.max(0, total - paid);
     const days = fr.filter(f => f >= today); if (!fr.includes(end) && end >= today) days.push(end);
-    const n = days.length || 1, base = Math.floor(rest / n), next = days.map((d, i) => ({ date: d, amount: i < rest - base * n ? base + 1 : base }));
+    let next;
+    if (p.session) {
+      // payé par séance : chaque jour de paie = les séances faites depuis le dernier paiement (le non payé passe au prochain)
+      const doneTo = d => p.sessions.filter(x => x <= d).reduce((t, x) => t + p.rate[x], 0);
+      let prev = paid; next = days.map(d => { const a = Math.max(0, doneTo(d) - prev); prev += a; return { date: d, amount: Math.round(a) }; }).filter(x => x.amount > 0);
+    } else {
+      const n = days.length || 1, base = Math.floor(rest / n);
+      next = days.map((d, i) => ({ date: d, amount: i < rest - base * n ? base + 1 : base }));
+    }
     return { name: p.name, groups: p.groups, total, paid, rest, pays, next: rest ? next : [] };
   });
 }
