@@ -13,6 +13,9 @@ jobs:
       - id: fix
         run: echo "r=$(node scripts/fix.mjs)" >> $GITHUB_OUTPUT
         env: { FIREBASE_SERVICE_ACCOUNT: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
+      - id: fix
+        run: echo "r=$(node scripts/fix.mjs)" >> $GITHUB_OUTPUT
+        env: { FIREBASE_SERVICE_ACCOUNT: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
       - id: chk
         run: echo "r=$(node scripts/check.mjs)" >> $GITHUB_OUTPUT
         env: { FIREBASE_SERVICE_ACCOUNT: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
