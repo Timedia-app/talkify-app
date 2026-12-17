@@ -119,18 +119,31 @@ export function monthCharges(db, c, today = todayISO()) {
   const insPaid = lastFri ? inscriptionsOf(db, c, month + "-01", lastFri).length : 0;
   const perFri = c.respSalary / fr.length;
   add("Responsable classe", `${Math.round(perFri)} DH chaque vendredi + prime (${adsIns} inscription(s))`, c.respSalary + prime, perFri * frPassed.length + primeFor(insPaid, c), "chaque vendredi");
-  // profs par groupe
+  // profs par groupe — paie propre au groupe si elle est réglée (mensuelle ou par séance), sinon la règle générale
+  const weekdays = (from, to) => { const out = []; for (let d = new Date(from + "T00:00:00Z"); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1)) { const k = d.getUTCDay(); if (k >= 1 && k <= 5) out.push(d.toISOString().slice(0, 10)); } return out; };
   const groups = db.groups.map(g => {
     const n = actives.filter(s => s.groupId === g.id).length, full = n >= c.profThreshold;
-    const base = profCost(n, c);
     const start = g.startDate || "";
-    const payFr = fr.filter(f => !start || f > start); // payé à partir du vendredi qui suit le début
-    let total, paid, when;
-    if (!base) { total = 0; paid = 0; when = "—"; }
-    else if (full) { total = base * payFr.length / fr.length; paid = base / fr.length * payFr.filter(f => f <= today).length; when = "chaque vendredi"; }
-    else { const started = !start || start <= end; total = started ? base : 0; paid = today >= end ? total : 0; when = "fin du mois"; }
     const startedLate = start && start.slice(0, 7) === month;
-    lines.push({ label: `Prof ${g.prof} — ${g.schedule || g.name}`, detail: `${n} élève(s) → ${full ? "groupe plein" : n ? "petit groupe" : "pas d'élève"}${startedLate ? " · a commencé le " + start.slice(8, 10) + "/" + start.slice(5, 7) : ""}`, total, paid, when, group: g });
+    const payFr = fr.filter(f => !start || f > start); // payé à partir du vendredi qui suit le début
+    let total, paid, when, detail;
+    if (Number(g.paySession) > 0) {
+      const rate = Number(g.paySession), from = start && start > month + "-01" ? start : month + "-01";
+      const days = weekdays(from, end), done = lastFri ? days.filter(d => d <= lastFri) : [];
+      total = rate * days.length; paid = rate * done.length; when = "chaque vendredi";
+      detail = `${rate} DH par séance × ${days.length} séances (lundi au vendredi) · ${n} élève(s)`;
+    } else if (Number(g.payMonthly) > 0) {
+      const base = Number(g.payMonthly);
+      total = base * payFr.length / fr.length; paid = base / fr.length * payFr.filter(f => f <= today).length; when = "chaque vendredi";
+      detail = `${base} DH par mois (${Math.round(base / fr.length)} DH chaque vendredi) · ${n} élève(s)`;
+    } else {
+      const base = profCost(n, c);
+      if (!base) { total = 0; paid = 0; when = "—"; }
+      else if (full) { total = base * payFr.length / fr.length; paid = base / fr.length * payFr.filter(f => f <= today).length; when = "chaque vendredi"; }
+      else { const started = !start || start <= end; total = started ? base : 0; paid = today >= end ? total : 0; when = "fin du mois"; }
+      detail = `${n} élève(s) → ${full ? "groupe plein" : n ? "petit groupe" : "pas d'élève"}`;
+    }
+    lines.push({ label: `Prof ${g.prof} — ${g.schedule || g.name}`, detail: detail + (startedLate ? " · a commencé le " + start.slice(8, 10) + "/" + start.slice(5, 7) : ""), total, paid, when, group: g });
     return { g, n, cost: total };
   });
   const adsDay = c.adsUsdPerDay * c.usdToMad * (1 + c.metaVat / 100);
@@ -138,7 +151,13 @@ export function monthCharges(db, c, today = todayISO()) {
   (db.expenses || []).filter(e => (e.date || "").startsWith(month)).forEach(e => add(e.category, (e.note || "") + " · " + e.date.slice(8, 10) + "/" + e.date.slice(5, 7), Number(e.amount), e.date <= today ? Number(e.amount) : 0, "le " + e.date.slice(8, 10)));
   const totalMonth = lines.reduce((t, l) => t + l.total, 0), toDate = lines.reduce((t, l) => t + l.paid, 0);
   const nextFri = fr.find(f => f > today);
-  const nextFriAmount = nextFri ? perFri + groups.reduce((t, x) => { const n = x.n; if (n < c.profThreshold) return t; const st = x.g.startDate; return t + (!st || nextFri > st ? c.profFull / fr.length : 0); }, 0) : 0;
+  const nextFriAmount = nextFri ? perFri + groups.reduce((t, x) => {
+    const g = x.g, st = g.startDate;
+    if (st && nextFri <= st) return t;
+    if (Number(g.paySession) > 0) { const prev = fr.filter(f => f < nextFri).pop(); const from = prev ? prev : month + "-01"; return t + Number(g.paySession) * weekdays(from, nextFri).filter(d => d > (prev || "") && (!st || d >= st)).length; }
+    if (Number(g.payMonthly) > 0) return t + Number(g.payMonthly) / fr.length;
+    return x.n < c.profThreshold ? t : t + c.profFull / fr.length;
+  }, 0) : 0;
   const cashed = db.payments.filter(p => (p.date || "").startsWith(month)).reduce((t, p) => t + Number(p.amount), 0);
   const expected = cashed + toCollect(db, today).mAmt + db.students.filter(s => !isOut(s)).reduce((t, s) => t + Number(s.balance || 0), 0);
   const avg = actives.length ? actives.reduce((t, s) => t + Number(s.monthly || 0), 0) / actives.length : 850;

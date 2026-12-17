@@ -1365,7 +1365,9 @@ function groupSheet(id) {
 function viewFinance() {
   if (!isAdmin()) return go("home");
   const c = charges(), m = monthCharges(data, c), col = toCollect(data);
-  const months = [...Array(6)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return d.toISOString().slice(0, 7); });
+  const addM = (ym, k) => { let [y, mo] = ym.split("-").map(Number); mo += k; while (mo > 12) { mo -= 12; y++; } while (mo < 1) { mo += 12; y--; } return y + "-" + String(mo).padStart(2, "0"); };
+  const curM = TODAY().slice(0, 7), firstPay = data.payments.map(p => (p.date || "").slice(0, 7)).filter(Boolean).sort()[0] || curM;
+  let startM = firstPay < addM(curM, -7) ? addM(curM, -7) : firstPay; const months = []; for (let mo = startM; mo <= curM; mo = addM(mo, 1)) months.push(mo);
   const inc = months.map(mo => data.payments.filter(p => (p.date || "").startsWith(mo)).reduce((t, p) => t + Number(p.amount), 0));
   const max = Math.max(1, ...inc), cur = TODAY().slice(0, 7);
   const MN = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
@@ -1397,7 +1399,7 @@ function viewFinance() {
       <div class="row-btns"><button class="btn ghost sm" id="addExp">${ic("plus", 16)} Autre dépense</button><button class="btn line sm" id="csv">${ic("download", 16)} Export CSV</button></div>
     </div>
 
-    <h3 class="sec">Encaissements (6 mois)</h3>
+    <h3 class="sec">Encaissements par mois</h3>
     <div class="card">
       <div class="chart">${months.map((mo, i) => `<div class="${mo === cur ? "cur" : ""}"><span style="font-weight:600;color:var(--ink)">${inc[i] ? Math.round(inc[i] / 100) / 10 + "k" : ""}</span><i style="height:${inc[i] / max * 100}px"></i>${MN[Number(mo.slice(5)) - 1]}</div>`).join("")}</div>
       <div class="sub" style="font-size:12px;color:var(--mute);margin-top:8px">Élèves par source : ${Object.entries(bySrc).map(([k, n]) => `<b>${esc(k)}</b> ${n}`).join(" · ")}</div>
@@ -1431,10 +1433,14 @@ function groupForm(g = null) {
     <div class="grid2"><div><label class="f">Prof</label><input id="gProf" value="${esc(v.prof)}"></div><div><label class="f">Horaire</label><input id="gSch" value="${esc(v.schedule)}"></div></div>
     <div class="grid2"><div><label class="f">Niveau</label><input id="gLvl" value="${esc(v.level)}"></div><div><label class="f">Places</label><input id="gCap" type="number" value="${esc(v.capacity)}"></div></div>
     <div class="grid2"><div><label class="f">Date de début du groupe</label><input id="gStart" type="date" value="${esc(v.startDate || TODAY())}"></div><div></div></div>
+    <label class="f">Paie du prof pour ce groupe</label>
+    <div class="grid2"><div><select id="gPayMode"><option value="">Règle générale (2 400 / 500)</option><option value="m" ${Number(v.payMonthly) > 0 ? "selected" : ""}>Par mois (DH)</option><option value="s" ${Number(v.paySession) > 0 ? "selected" : ""}>Par séance (DH)</option></select></div><div><input id="gPay" type="number" inputmode="numeric" placeholder="Montant" value="${esc(Number(v.paySession) > 0 ? v.paySession : Number(v.payMonthly) > 0 ? v.payMonthly : "")}"></div></div>
     <div class="row-btns"><button class="btn line" id="gSee">👀 Voir les élèves</button><button class="btn pri" id="gSave">Enregistrer</button></div>`,
     (root, close) => {
       root.querySelector("#gSave").onclick = async () => {
-        const o = { name: val(root, "gName"), prof: val(root, "gProf"), schedule: val(root, "gSch"), level: val(root, "gLvl"), capacity: Number(val(root, "gCap")) || 12, startDate: val(root, "gStart") };
+        const pm = val(root, "gPayMode"), pv = Number(val(root, "gPay")) || 0;
+        const o = { name: val(root, "gName"), prof: val(root, "gProf"), schedule: val(root, "gSch"), level: val(root, "gLvl"), capacity: Number(val(root, "gCap")) || 12, startDate: val(root, "gStart"),
+          payMonthly: pm === "m" ? pv : 0, paySession: pm === "s" ? pv : 0 };
         if (!o.name) return toast("Nom ?");
         g ? await update("groups", g.id, o) : await add("groups", o); close(); toast("Enregistré ✅");
       };
