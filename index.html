@@ -13,7 +13,11 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:#021513;color:#fff;font-family:var(--ar);overflow:hidden}
 .stage{position:relative;height:100%;max-width:calc(100dvh * 9 / 16);margin:0 auto;background:var(--dk);overflow:hidden}
-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:0}
+video.top{z-index:1}
+.wait{position:absolute;top:50%;left:50%;width:54px;height:54px;margin:-27px;border-radius:50%;border:5px solid rgba(255,255,255,.35);border-top-color:var(--yl);z-index:4;animation:spin .8s linear infinite;pointer-events:none}
+.wait[hidden]{display:none}
+@keyframes spin{to{transform:rotate(1turn)}}
 .logo{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;z-index:3;font:800 20px var(--lat);letter-spacing:.5px;direction:ltr;text-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
 .logo::after{content:"";position:absolute;top:-2px;right:-11px;width:8px;height:8px;border-radius:50%;background:var(--yl)}
 .bar{position:absolute;top:0;right:0;left:0;height:4px;background:rgba(255,255,255,.18);z-index:3;direction:ltr}
@@ -46,7 +50,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </head>
 <body>
 <main class="stage" id="stage">
-  <video id="vid" playsinline preload="auto" poster="poster.jpg" src="v1.mp4"></video>
+  <video id="va" class="top" playsinline preload="auto" poster="poster.jpg" src="v1.mp4?v=2"></video>
+  <video id="vb" playsinline preload="auto"></video>
+  <div class="wait" id="wait" hidden></div>
   <div class="bar"><i id="prog"></i></div>
   <div class="logo">Talkify</div>
   <div class="choices" id="choices"></div>
@@ -76,7 +82,8 @@ const NODES = {
   apres: {at: 17.6, items: END}, peur: {at: 15.5, items: END}
 };
 const SLOTS = ['9:30', '12:00', '15:00', '17:00', '19:00'];
-const vid = document.getElementById('vid'), box = document.getElementById('choices'), prog = document.getElementById('prog'),
+let vid = document.getElementById('va'), spare = document.getElementById('vb');
+const wait = document.getElementById('wait'), box = document.getElementById('choices'), prog = document.getElementById('prog'),
       sound = document.getElementById('sound'), sheet = document.getElementById('sheet'), slots = document.getElementById('slots');
 let cur = NODES.v1, shown = false, goal = '', goalNode = '';
 const seen = new Set();
@@ -99,11 +106,39 @@ function openSheet() {
 document.getElementById('sheetX').onclick = () => { sheet.hidden = true; };
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
 
+// Films already downloaded, kept in memory so the next one starts at once.
+const ready = new Map(), url = id => id + '.mp4?v=2';
+let job = null, waitT = 0;
+function busy(on) { clearTimeout(waitT); if (on) waitT = setTimeout(() => { wait.hidden = false; }, 350); else wait.hidden = true; }
+
+// Fetch the films the visitor can reach next, one at a time, and only once the current film is fully downloaded.
+async function prefetch() {
+  if (job) return;
+  const b = vid.buffered;
+  if (!vid.duration || !b.length || b.end(b.length - 1) < vid.duration - .4) return;
+  const next = cur.items.find(it => it.to && !ready.has(it.to));
+  if (!next) return;
+  const me = job = {id: next.to, ctl: new AbortController()};
+  try {
+    const r = await fetch(url(me.id), {signal: me.ctl.signal});
+    if (!r.ok) throw 0;
+    ready.set(me.id, URL.createObjectURL(await r.blob()));
+    if (job === me) { job = null; prefetch(); }
+  } catch (e) { if (job === me) setTimeout(() => { if (job === me) job = null; }, 3000); }
+}
+
+// The current film stays on screen until the next one is really playing.
 function go(id, from) {
   cur = NODES[id]; shown = false; box.className = 'choices'; box.innerHTML = '';
-  vid.src = id + '.mp4'; vid.muted = false;
-  if (from) vid.addEventListener('loadedmetadata', () => { vid.currentTime = from; }, {once: true});
-  vid.play().catch(() => {});
+  if (job) { job.ctl.abort(); job = null; }
+  const old = vid; old.pause(); vid = spare; spare = old;
+  const v = vid; let done = false;
+  v.src = ready.get(id) || url(id); v.muted = false;
+  if (from) v.addEventListener('loadedmetadata', () => { v.currentTime = from; }, {once: true});
+  busy(true);
+  const swap = () => { if (done || v !== vid) return; done = true; busy(false); v.classList.add('top'); old.classList.remove('top'); old.removeAttribute('src'); old.load(); };
+  v.addEventListener('playing', swap, {once: true});
+  v.play().catch(() => {});
 }
 function showChoices() {
   if (shown) return; shown = true;
@@ -119,15 +154,20 @@ function showChoices() {
     box.appendChild(b);
   }
 }
-vid.addEventListener('timeupdate', () => {
-  if (vid.duration) prog.style.width = (100 * vid.currentTime / vid.duration) + '%';
-  if (vid.currentTime >= cur.at) showChoices();
-});
-vid.addEventListener('ended', showChoices);
-vid.addEventListener('click', () => { if (!sound.hidden) return; vid.paused ? vid.play() : vid.pause(); });
-// Warm up the films the visitor can reach next.
-const warmed = new Set();
-vid.addEventListener('playing', () => { for (const it of cur.items) if (it.to && !warmed.has(it.to)) { warmed.add(it.to); const l = document.createElement('link'); l.rel = 'preload'; l.as = 'video'; l.href = it.to + '.mp4'; document.head.appendChild(l); } });
+for (const v of [vid, spare]) {
+  const mine = f => () => { if (v === vid) f(); };
+  v.addEventListener('timeupdate', mine(() => {
+    if (v.duration) prog.style.width = (100 * v.currentTime / v.duration) + '%';
+    if (v.currentTime >= cur.at) showChoices();
+    prefetch();
+  }));
+  v.addEventListener('ended', mine(() => { showChoices(); prefetch(); }));
+  v.addEventListener('progress', mine(prefetch));
+  v.addEventListener('waiting', mine(() => busy(true)));
+  v.addEventListener('playing', mine(() => busy(false)));
+  v.addEventListener('click', mine(() => { if (!sound.hidden) return; v.paused ? v.play() : v.pause(); }));
+}
+setInterval(prefetch, 1000);
 
 // Start at once. Browsers refuse sound before a first tap, so the film then starts silent with one big button that restarts it with sound.
 vid.play().catch(() => {
