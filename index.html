@@ -116,19 +116,20 @@ document.getElementById('sheetX').onclick = () => { sheet.hidden = true; };
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
 
 // Films already downloaded, kept in memory so the next one starts at once.
-// Full HD by default; a light copy for slow connections, or as soon as a film stalls.
+// Full HD by default. A film that stalls continues in its light copy; after two stalls, or on a weak network, all films are light.
 const net = navigator.connection || {};
-let light = !!net.saveData || /2g|3g/.test(net.effectiveType || '') || (net.downlink || 10) < 1.2, curId = 'v1', stallT = 0;
-const ready = new Map(), url = id => id + (light ? '.mp4?v=3' : 'hd.mp4?v=3');
+let light = !!net.saveData || /2g|3g/.test(net.effectiveType || '') || (net.downlink || 10) < 1.2, curId = 'v1', stallT = 0, stalls = 0;
+const ready = new Map(), url = (id, lo = light) => id + (lo ? '.mp4?v=3' : 'hd.mp4?v=3');
 function goLight() {
-  if (light || ready.has(curId) || vid.paused) return;
-  light = true; if (job) { job.ctl.abort(); job = null; }
-  const v = vid, t = v.currentTime; v.src = url(curId);
+  if (light || vid.currentSrc.indexOf('hd.mp4') < 0 || ready.has(curId) || vid.paused) return;
+  if (++stalls > 1) light = true;
+  if (job) { job.ctl.abort(); job = null; }
+  const v = vid, t = v.currentTime; v.src = url(curId, true);
   v.addEventListener('loadedmetadata', () => { if (t) v.currentTime = t; }, {once: true});
   v.play().then(() => { if (!v.muted) start(); }).catch(e => { if (e.name === 'NotAllowedError') { v.muted = true; sound.hidden = false; v.play().catch(() => {}); } });
 }
 let job = null, waitT = 0;
-function busy(on) { clearTimeout(waitT); clearTimeout(stallT); if (on) { waitT = setTimeout(() => { wait.hidden = false; }, 350); stallT = setTimeout(goLight, 1300); } else wait.hidden = true; }
+function busy(on) { clearTimeout(waitT); clearTimeout(stallT); if (on) { waitT = setTimeout(() => { wait.hidden = false; }, 350); stallT = setTimeout(goLight, vid.currentTime > .3 ? 1500 : 3000); } else wait.hidden = true; }
 
 // Fetch the films the visitor can reach next, one at a time, and only once the current film is fully downloaded.
 async function prefetch() {
