@@ -91,10 +91,18 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .price p{margin:0;font-size:16px;font-weight:700}
 .price p+p{margin-top:6px;color:var(--yl)}
 
+input[type=tel]{direction:ltr;text-align:right;font-family:var(--lat)}
+.f2{margin-top:16px!important}
+.fin{text-align:center;padding:14px 6px 6px}
+.fin .ok{width:72px;height:72px;margin:0 auto 12px;border-radius:50%;background:var(--tqd);color:#fff;display:grid;place-items:center}
+.fin .ok svg{width:38px;height:38px;stroke-width:3}
+.fin h2{margin:0 0 6px;font-size:25px;font-weight:900}
+.fin p{margin:0 auto 16px;font-size:17px;max-width:30ch;text-wrap:balance}
+.fin a{display:flex;align-items:center;justify-content:center;min-height:60px;border-radius:17px;background:var(--wa);color:#fff;font-size:20px;font-weight:900;text-decoration:none;gap:7px}
 label.f{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:900;margin:0 2px 12px}
-input[type=text]{width:100%;min-height:58px;border:2px solid var(--tqd);border-radius:15px;padding:8px 14px;font:700 19px var(--ar);color:var(--dk);background:#fff}
-input[type=text]::placeholder{color:#6B8582}
-input[type=text]:focus{outline:3px solid var(--yl);outline-offset:1px}
+input[type=text],input[type=tel]{width:100%;min-height:58px;border:2px solid var(--tqd);border-radius:15px;padding:8px 14px;font:700 19px var(--ar);color:var(--dk);background:#fff}
+input::placeholder{color:#6B8582}
+input[type=text]:focus,input[type=tel]:focus{outline:3px solid var(--yl);outline-offset:1px}
 .tick{border:2px dashed var(--tqd);border-radius:20px;margin-bottom:10px;padding:12px 14px;display:grid;gap:7px;font-size:16px}
 .tick strong{font-size:18px;font-weight:900}
 .tick div{display:flex;justify-content:space-between;gap:12px}
@@ -102,6 +110,7 @@ input[type=text]:focus{outline:3px solid var(--yl);outline-offset:1px}
 .tick b{font-weight:900;text-align:left}
 
 .err{color:var(--err);font-size:16px;font-weight:700;margin:12px 2px 0}
+.err a{color:inherit}
 .err:empty{display:none}
 .nav{display:flex;gap:9px;margin-top:14px}
 button{font-family:var(--ar);cursor:pointer}
@@ -142,7 +151,7 @@ footer{max-width:520px;margin:18px auto 0;text-align:center;color:var(--mut);fon
 <footer><span class="lat">Talkify</span> · مركز اللغة الألمانية · <span class="lat">Témara</span></footer>
 </div>
 <script>
-const WA = '212674967092';
+const WA = '212674967092', API = 'https://talkify-leads.maddahmohamed66.workers.dev/lead';
 const svg = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>', L = t => '<span class="lat">' + t + '</span>';
 const IC = {
   tool: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.8-.7-.7-2.8z"/>',
@@ -177,11 +186,11 @@ const STEPS = [
   {t: 'الثمن', note: 'الحصة الأولى فابور، بلا حتى التزام.', price: true, qs: [
     {n: 'ready', q: 'فين وصلتي دابا؟', s: 'القرار', o: [
       ['واجد نتسجل ونبدا', 'واجد نتسجل ونبدا', 'pen'], ['بغيت نجرب الحصة التجريبية أولا', 'نجرب الحصة التجريبية أولا', 'eye'], ['باقي كنفكر وعندي أسئلة', 'باقي كنفكر وعندي أسئلة', 'think']]}]},
-  {t: 'الحجز', note: 'كيتحل ليك WhatsApp والـ Message واجد. غير صيفطو.', qs: []}
+  {t: 'الحجز', note: 'غادي نتاصلو بيك فهاد الرقم باش نأكدو الحصة.', qs: []}
 ];
 const PRICE = '<div class="price"><div class="big">الساعة بأقل من<b>25 DH</b></div><div class="two-p"><div><b>950 DH</b>فالشهر</div><div><b>150 DH</b>التسجيل، مرة وحدة</div></div><p>5 حصص فالسيمانة، كل حصة ساعتين</p><p>10 بلايص فقط فكل مجموعة</p></div>';
 const $ = id => document.getElementById(id), f = $('f'), body = $('body'), err = $('err'), next = $('next'), back = $('back');
-const A = {}; let i = 0, open = 0, name = '';
+const A = {}; let i = 0, open = 0, name = '', tel = '', busy = false;
 const label = q => (q.o.find(o => o[0] === A[q.n]) || [])[1] || '';
 const ready = () => i === 3 || STEPS[i].qs.every(q => A[q.n]);
 
@@ -198,7 +207,7 @@ function question(q, k, anim) {
 function buttons() {
   const last = i === 3;
   next.className = 'next' + (last ? ' wa' : ready() ? ' go' : '');
-  next.innerHTML = last ? 'صيفط ف ' + L('WhatsApp') : 'كمل' + svg('<path d="M19 12H5M11 6l-6 6 6 6"/>');
+  next.innerHTML = last ? 'حجز البلاصة ديالي' : 'كمل' + svg('<path d="M19 12H5M11 6l-6 6 6 6"/>');
 }
 function draw(anim) {
   const s = STEPS[i];
@@ -207,8 +216,9 @@ function draw(anim) {
   else {
     const all = STEPS.flatMap(x => x.qs).filter(q => ['goal', 'level', 'slot', 'start'].includes(q.n));
     body.innerHTML = '<div class="tick"><strong>الحصة التجريبية ديالك، فابور</strong>' + all.map(q => '<div><span>' + q.s + '</span><b>' + label(q) + '</b></div>').join('') + '</div>'
-      + '<div class="open k0"><label class="f" for="name">الاسم الكامل ديالك</label><input type="text" id="name" autocomplete="name" placeholder="مثلا: سارة العلوي"></div>';
+      + '<div class="open k0"><label class="f" for="name">الاسم الكامل ديالك</label><input type="text" id="name" autocomplete="name" placeholder="مثلا: سارة العلوي"><label class="f f2" for="tel">رقم الهاتف ديالك</label><input type="tel" id="tel" inputmode="tel" autocomplete="tel" placeholder="06 12 34 56 78"></div>';
     $('name').value = name; $('name').oninput = e => { name = e.target.value; err.textContent = ''; };
+    $('tel').value = tel; $('tel').oninput = e => { tel = e.target.value; err.textContent = ''; };
   }
   back.hidden = i === 0; $('note').textContent = s.note; err.textContent = ''; buttons();
 }
@@ -232,18 +242,30 @@ body.addEventListener('change', e => {
 });
 body.addEventListener('click', e => { const b = e.target.closest('.sum'); if (b) { open = +b.dataset.k; draw(true); } });
 back.onclick = () => step(i - 1);
-f.addEventListener('submit', e => {
+f.addEventListener('submit', async e => {
   e.preventDefault();
-  if (f.website.value) return;
+  if (busy) return;
   if (!ready()) { const was = open; advance(); if (was === open) err.textContent = 'عافاك اختار جواب باش تكمل.'; return; }
   if (i < 3) return step(i + 1);
   const nm = name.trim();
   if (nm.length < 3) { err.textContent = 'عافاك كتب الاسم الكامل ديالك.'; $('name').focus(); return; }
+  const digits = tel.replace(/[^\d+]/g, '').replace(/^00/, '+');
+  if (!/^(0[5-7]\d{8}|\+[1-9]\d{7,14}|212[5-7]\d{8})$/.test(digits)) { err.textContent = 'عافاك تأكد من الرقم. مثلا: 06 12 34 56 78'; $('tel').focus(); return; }
   const m = 'سلام، بغيت نحجز الحصة التجريبية فابور ف Talkify.\n'
     + 'الاسم: ' + nm + '\nالهدف ديالي: ' + A.goal + '\nالمستوى: ' + A.level + '\nالتوقيت: ' + A.slot + ' (من الاثنين للجمعة)\nبغيت نبدا: ' + A.start + '\nالمدينة: ' + A.city + '\nفين وصلت: ' + A.ready;
-  if (window.fbq) fbq('track', 'Lead', {content_name: A.slot});
-  location.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(m);
+  busy = true; next.textContent = 'صبر واحد الثانية…';
+  let ok = false;
+  try { ok = (await (await fetch(API, {method: 'POST', body: JSON.stringify({...A, name: nm, phone: digits, website: f.website.value}), signal: AbortSignal.timeout(12000)})).json()).ok; } catch (x) {}
+  busy = false; finish(ok, 'https://wa.me/' + WA + '?text=' + encodeURIComponent(m));
 });
+// Saved: say so and offer WhatsApp as an extra. Not saved: WhatsApp is the way to send the request.
+function finish(ok, wa) {
+  if (ok && window.fbq) fbq('track', 'Lead', {content_name: A.slot});
+  if (!ok) { buttons(); err.innerHTML = 'ما قدرناش نسجلو الطلب. <a href="' + wa.replace(/"/g, '') + '">صيفطو ف ' + L('WhatsApp') + '</a> ولا عاود جرب.'; return; }
+  f.innerHTML = '<div class="fin" role="status"><div class="ok">' + CHECK + '</div><h2>الطلب ديالك وصل</h2><p>غادي نتاصلو بيك باش نأكدو الحصة التجريبية ديال ' + L(A.slot) + '.</p><a href="' + wa.replace(/"/g, '') + '">هضر معانا ف ' + L('WhatsApp') + '</a></div>';
+  document.querySelectorAll('#steps li').forEach(x => { x.className = 'done'; x.firstChild.innerHTML = CHECK; });
+  $('card').scrollIntoView({block: 'start'});
+}
 draw(false);
 </script>
 </body>
