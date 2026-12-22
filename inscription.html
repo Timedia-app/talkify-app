@@ -4,215 +4,247 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Talkify Témara | حجز الحصة التجريبية</title>
-<meta name="description" content="جاوب على 4 أسئلة قصار واحجز الحصة التجريبية ديالك فابور ف Talkify Témara.">
+<meta name="description" content="جاوب على 4 مراحل قصار واحجز الحصة التجريبية ديالك فابور ف Talkify Témara.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
 <style>
-/* Four short steps, one decision per screen; the contact step comes last. Single light theme in the logo colours. */
-:root{color-scheme:light;--tq:#00A99D;--tqd:#078379;--yl:#FFC93C;--dk:#062F2C;--mut:#55716E;--line:#D7E7E5;--bg:#EEF7F6;--wa:#1FB855;--err:#B3261E;--ar:Tajawal,"Segoe UI",Tahoma,sans-serif;--lat:Montserrat,Tajawal,sans-serif}
+/* One open question at a time. Answered = solid dark-teal strip, open = tinted panel (turquoise, then yellow, then dark), waiting = dashed outline. */
+:root{color-scheme:light;--tq:#00A99D;--tqd:#007F76;--tql:#DDF4F2;--yl:#FFC93C;--yll:#FFF3CF;--dk:#062F2C;--mut:#4F6B68;--line:#CFE2E0;--bg:#EEF7F6;--wa:#128C44;--err:#B3261E;--ar:Tajawal,"Segoe UI",Tahoma,sans-serif;--lat:Montserrat,Tajawal,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--dk);font-family:var(--ar);font-weight:500;line-height:1.55}
+body{margin:0;background:var(--bg);color:var(--dk);font-family:var(--ar);font-weight:500;line-height:1.5}
 .lat{font-family:var(--lat);font-weight:800;direction:ltr;unicode-bidi:isolate}
-.top{background:var(--tq);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 20px 78px;text-align:center}
-.brand{font:800 22px var(--lat);letter-spacing:.5px;direction:ltr;display:inline-block;position:relative}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.top{background:var(--tq);padding:calc(16px + env(safe-area-inset-top)) 20px 92px;text-align:center}
+.brand{font:800 22px var(--lat);letter-spacing:.5px;direction:ltr;display:inline-block;position:relative;color:#fff}
 .brand::after{content:"";position:absolute;top:-1px;right:-11px;width:8px;height:8px;border-radius:50%;background:var(--yl)}
-h1{margin:14px auto 6px;font-size:27px;font-weight:900;line-height:1.3;max-width:19ch;text-wrap:balance}
-h1 em{font-style:normal;color:var(--yl)}
-.top p{margin:0 auto;max-width:34ch;font-size:16px;font-weight:700;opacity:.95}
-.card{background:#fff;border-radius:22px;max-width:520px;margin:-58px auto 0;padding:18px 18px 20px;box-shadow:0 14px 34px rgba(6,47,44,.13);position:relative}
-.wrap{padding:0 14px calc(28px + env(safe-area-inset-bottom))}
-.meta{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:var(--mut);margin-bottom:8px}
-.meta b{color:var(--tqd);font-weight:900}
-.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-bottom:18px}
-.bar i{display:block;height:100%;width:25%;background:var(--tq);border-radius:8px;transition:width .3s}
-fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
-legend{padding:0;margin-bottom:9px;font-size:19px;font-weight:900;line-height:1.4}
+h1{margin:12px auto 4px;font-size:28px;font-weight:900;line-height:1.3;max-width:19ch;text-wrap:balance;color:#fff}
+.top p{margin:0 auto;max-width:36ch;font-size:16px;font-weight:700;text-wrap:balance}
+.wrap{padding:0 12px calc(28px + env(safe-area-inset-bottom))}
+.card{background:#fff;border-radius:24px;max-width:520px;margin:-72px auto 0;padding:16px 14px;box-shadow:0 14px 34px rgba(6,47,44,.14);scroll-margin-top:10px}
+
+.steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 16px;padding:0}
+.steps li{position:relative;display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:700;color:var(--mut)}
+.steps li+li::before{content:"";position:absolute;top:16px;right:calc(-50% + 21px);width:calc(100% - 42px);height:3px;border-radius:3px;background:var(--line)}
+.steps i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:#fff;font:800 15px var(--lat)}
+.steps svg{width:17px;height:17px;stroke-width:3}
+.steps .done i{background:var(--tqd);border-color:var(--tqd);color:#fff}
+.steps .now i{background:var(--yl);border-color:var(--yl);color:var(--dk)}
+.steps .now{color:var(--dk);font-weight:900}
+.steps li.done+li::before{background:var(--tqd)}
+
+.qs{display:grid;gap:10px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.q legend{display:contents}
+.num{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font:800 15px var(--lat);background:var(--tqd);color:#fff}
+.open{border-radius:20px;padding:14px 12px 12px;background:var(--c1)}
+.open .h{display:flex;align-items:center;gap:10px;margin:0 2px 12px;font-size:20px;font-weight:900;line-height:1.35}
+.k0{--c1:var(--tql)}
+.k1{--c1:var(--yll)}
+.k1 .num{background:var(--yl);color:var(--dk)}
+.k2{--c1:var(--dk)}
+.k2 .h{color:#fff}
+.k2 .num{background:#fff;color:var(--dk)}
+.open.in{animation:rise .32s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+
+.sum{width:100%;border:0;border-radius:16px;background:var(--tqd);color:#fff;display:flex;align-items:center;gap:11px;padding:9px 12px;min-height:60px;text-align:right}
+.sum .ok{flex:none;width:30px;height:30px;border-radius:50%;background:#fff;color:var(--tqd);display:grid;place-items:center}
+.sum .ok svg{width:17px;height:17px;stroke-width:3.2}
+.sum .t{flex:1;min-width:0;display:grid;line-height:1.35}
+.sum small{font-size:14px;font-weight:500}
+.sum b{font-size:18px;font-weight:900}
+.sum .ed{font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.wait{border:2px dashed var(--line);border-radius:16px;padding:9px 12px;display:flex;align-items:center;gap:11px;color:var(--mut);font-size:16px;font-weight:700}
+.wait .num{background:#fff;color:var(--mut);border:2px solid var(--line)}
+
 .opts{display:grid;gap:8px}
-.opts.two{grid-template-columns:1fr 1fr}
+.two{grid-template-columns:1fr 1fr}
 .opt{position:relative;display:block}
 .opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-.opt>span{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;font-size:17px;font-weight:700;transition:border-color .15s,background .15s}
-.opt small{font:700 13px var(--ar);color:var(--mut)}
-.opt input:checked+span{border-color:var(--tq);background:#E3F6F4}
+.opt>span{display:flex;align-items:center;gap:11px;min-height:56px;padding:7px 9px;border-radius:15px;background:#fff;color:var(--dk);font-size:17px;font-weight:700;line-height:1.3;box-shadow:0 1px 0 rgba(6,47,44,.12)}
+.ic{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--tql);color:var(--tqd)}
+.k1 .ic{background:var(--yll);color:#7A5600}
+.ic svg{width:22px;height:22px}
+.tx{flex:1;min-width:0}
+.tx small{display:block;font-size:14px;font-weight:500;color:var(--mut)}
+.rd{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #A9C4C1;display:grid;place-items:center;color:transparent}
+.rd svg{width:13px;height:13px;stroke-width:4}
+.opt input:checked+span{background:var(--tqd);color:#fff}
+.opt input:checked+span small{color:#fff}
+.opt input:checked+span .ic{background:rgba(255,255,255,.18);color:#fff}
+.opt input:checked+span .rd{background:#fff;border-color:#fff;color:var(--tqd)}
+.k1 .opt input:checked+span,.k2 .opt input:checked+span{background:var(--yl);color:var(--dk)}
+.k1 .opt input:checked+span small,.k2 .opt input:checked+span small{color:var(--dk)}
+.k1 .opt input:checked+span .ic,.k2 .opt input:checked+span .ic{background:rgba(255,255,255,.55);color:var(--dk)}
+.k1 .opt input:checked+span .rd,.k2 .opt input:checked+span .rd{background:var(--dk);border-color:var(--dk);color:var(--yl)}
 .opt input:focus-visible+span{outline:3px solid var(--dk);outline-offset:2px}
-.price{background:var(--dk);color:#fff;border-radius:16px;padding:16px;margin-bottom:16px;text-align:center}
-.price .big{font-size:17px;font-weight:700}
-.price .big b{display:block;font:800 44px/1.1 var(--lat);color:var(--yl);direction:ltr}
-.price ul{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid rgba(255,255,255,.18);display:grid;gap:5px;font-size:15px;text-align:right}
-.price li::before{content:"✓";color:var(--yl);font-weight:900;margin-left:8px}
-label.f{display:block;font-size:17px;font-weight:900;margin-bottom:7px}
-input[type=text]{width:100%;min-height:54px;border:2px solid var(--line);border-radius:14px;padding:8px 14px;font:700 18px var(--ar);color:var(--dk);background:#fff}
-input[type=text]:focus{outline:0;border-color:var(--tq)}
-.recap{background:var(--bg);border-radius:14px;padding:12px 14px;margin:14px 0 4px;font-size:15px;display:grid;gap:4px}
-.recap div{display:flex;justify-content:space-between;gap:12px}
-.recap span{color:var(--mut);font-weight:700}
-.recap b{font-weight:900;text-align:left}
-.err{color:var(--err);font-size:15px;font-weight:700;margin:0 0 10px;min-height:0}
+.k2 .opt input:focus-visible+span{outline-color:#fff}
+@media (hover:hover){.opt:hover>span{box-shadow:0 0 0 2px var(--tq)}}
+
+.price{background:var(--dk);color:#fff;border-radius:20px;padding:18px 16px 16px;margin-bottom:10px;text-align:center}
+.price .big{font-size:18px;font-weight:700}
+.price .big b{display:block;font:800 54px/1.1 var(--lat);color:var(--yl);direction:ltr}
+.two-p{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 12px}
+.two-p div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 6px;font-size:15px;line-height:1.35}
+.two-p b{display:block;font:800 21px var(--lat);direction:ltr}
+.price p{margin:0;font-size:16px;font-weight:700}
+.price p+p{margin-top:6px;color:var(--yl)}
+
+label.f{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:900;margin:0 2px 12px}
+input[type=text]{width:100%;min-height:58px;border:2px solid var(--tqd);border-radius:15px;padding:8px 14px;font:700 19px var(--ar);color:var(--dk);background:#fff}
+input[type=text]::placeholder{color:#6B8582}
+input[type=text]:focus{outline:3px solid var(--yl);outline-offset:1px}
+.tick{border:2px dashed var(--tqd);border-radius:20px;margin-bottom:10px;padding:12px 14px;display:grid;gap:7px;font-size:16px}
+.tick strong{font-size:18px;font-weight:900}
+.tick div{display:flex;justify-content:space-between;gap:12px}
+.tick div>span{color:var(--mut)}
+.tick b{font-weight:900;text-align:left}
+
+.err{color:var(--err);font-size:16px;font-weight:700;margin:12px 2px 0}
 .err:empty{display:none}
-.nav{display:flex;gap:9px;margin-top:6px}
+.nav{display:flex;gap:9px;margin-top:14px}
 button{font-family:var(--ar);cursor:pointer}
-.next{flex:1;border:0;border-radius:15px;min-height:56px;background:var(--yl);color:var(--dk);font-size:19px;font-weight:900;box-shadow:0 8px 18px rgba(255,201,60,.4)}
-.next.wa{background:var(--wa);color:#fff;box-shadow:0 8px 18px rgba(31,184,85,.35)}
-.back{border:2px solid var(--line);background:#fff;color:var(--mut);border-radius:15px;min-height:56px;padding:0 18px;font-size:16px;font-weight:700}
+.next{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:17px;min-height:60px;background:#DCE8E7;color:var(--mut);font-size:20px;font-weight:900;white-space:nowrap}
+.next svg{width:22px;height:22px;stroke-width:2.6}
+.next.go{background:var(--yl);color:var(--dk);box-shadow:0 8px 20px rgba(255,201,60,.5)}
+.next.wa{background:var(--wa);color:#fff;box-shadow:0 8px 20px rgba(18,140,68,.32)}
+.back{border:2px solid var(--line);background:#fff;color:var(--mut);border-radius:17px;min-height:60px;padding:0 16px;font-size:16px;font-weight:700}
 .back[hidden]{display:none}
 button:focus-visible{outline:3px solid var(--dk);outline-offset:2px}
-.note{text-align:center;color:var(--mut);font-size:14px;font-weight:700;margin:12px 0 0}
-.step[hidden]{display:none}
+.note{text-align:center;color:var(--mut);font-size:15px;font-weight:700;margin:12px 0 0;text-wrap:balance}
 .hp{position:absolute;right:-9999px;width:1px;height:1px;overflow:hidden}
 footer{max-width:520px;margin:18px auto 0;text-align:center;color:var(--mut);font-size:14px;font-weight:700}
-@media (max-width:360px){h1{font-size:24px}.opts.two{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:350px){h1{font-size:24px}.two{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand">Talkify</div>
-  <h1>تعلم الألمانية من الصفر ف <em class="lat">Témara</em></h1>
-  <p>جاوب على 4 أسئلة قصار واحجز الحصة التجريبية ديالك فابور.</p>
+  <h1>تعلم الألمانية من الصفر ف <span class="lat">Témara</span></h1>
+  <p>4 مراحل قصار، وتحجز الحصة التجريبية ديالك فابور.</p>
 </header>
 <div class="wrap">
-<main class="card">
-  <div class="meta"><span id="stepT">الهدف ديالك</span><b id="stepN">المرحلة 1 من 4</b></div>
-  <div class="bar" role="progressbar" aria-label="التقدم فالطلب" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1"><i id="prog"></i></div>
+<main class="card" id="card">
+  <ol class="steps" id="steps"></ol>
   <form id="f" novalidate>
     <div class="hp" aria-hidden="true"><label>ما تعمرش هاد الخانة<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-
-    <section class="step" data-t="الهدف ديالك">
-      <fieldset>
-        <legend>علاش بغيتي تتعلم الألمانية؟</legend>
-        <div class="opts">
-          <label class="opt"><input type="radio" name="goal" value="Ausbildung فألمانيا"><span><span><span class="lat">Ausbildung</span> فألمانيا</span></span></label>
-          <label class="opt"><input type="radio" name="goal" value="الخدمة فألمانيا"><span>نخدم فألمانيا</span></label>
-          <label class="opt"><input type="radio" name="goal" value="الدراسة فألمانيا"><span>نكمل قرايتي فألمانيا</span></label>
-          <label class="opt"><input type="radio" name="goal" value="نلتحق بالعائلة فألمانيا"><span>نلتحق بالعائلة ديالي</span></label>
-          <label class="opt"><input type="radio" name="goal" value="نتعلم اللغة"><span>بغيت غير نتعلم اللغة</span></label>
-        </div>
-      </fieldset>
-      <fieldset id="lvlBox" hidden>
-        <legend>شنو المستوى ديالك دابا؟</legend>
-        <div class="opts">
-          <label class="opt"><input type="radio" name="level" value="مبتدئ من الصفر"><span>مبتدئ، غادي نبدا من الصفر</span></label>
-          <label class="opt"><input type="radio" name="level" value="قريت شوية من قبل"><span>قريت شوية من قبل</span></label>
-          <label class="opt"><input type="radio" name="level" value="عندي A1 ولا كثر"><span><span>عندي <span class="lat">A1</span> ولا كثر</span></span></label>
-        </div>
-      </fieldset>
-    </section>
-
-    <section class="step" data-t="الوقت ديالك" hidden>
-      <fieldset>
-        <legend>أشمن توقيت كيناسبك؟</legend>
-        <div class="opts two">
-          <label class="opt"><input type="radio" name="slot" value="9:30"><span><b class="lat">9:30</b><small>الصباح</small></span></label>
-          <label class="opt"><input type="radio" name="slot" value="12:00"><span><b class="lat">12:00</b><small>الظهر</small></span></label>
-          <label class="opt"><input type="radio" name="slot" value="15:00"><span><b class="lat">15:00</b><small>العشية</small></span></label>
-          <label class="opt"><input type="radio" name="slot" value="17:00"><span><b class="lat">17:00</b><small>العشية</small></span></label>
-          <label class="opt"><input type="radio" name="slot" value="19:00"><span><b class="lat">19:00</b><small>الليل</small></span></label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>فوقاش بغيتي تبدا؟</legend>
-        <div class="opts">
-          <label class="opt"><input type="radio" name="start" value="هاد السيمانة"><span>هاد السيمانة</span></label>
-          <label class="opt"><input type="radio" name="start" value="الشهر الجاي"><span>الشهر الجاي</span></label>
-          <label class="opt"><input type="radio" name="start" value="مازال ما قررت"><span>مازال ما قررت</span></label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>فين ساكن؟</legend>
-        <div class="opts two">
-          <label class="opt"><input type="radio" name="city" value="Témara"><span class="lat">Témara</span></label>
-          <label class="opt"><input type="radio" name="city" value="Rabat"><span class="lat">Rabat</span></label>
-          <label class="opt"><input type="radio" name="city" value="Salé"><span class="lat">Salé</span></label>
-          <label class="opt"><input type="radio" name="city" value="مدينة أخرى"><span>مدينة أخرى</span></label>
-        </div>
-      </fieldset>
-    </section>
-
-    <section class="step" data-t="الثمن" hidden>
-      <div class="price">
-        <div class="big">الساعة بأقل من<b>25 DH</b></div>
-        <ul>
-          <li><span class="lat">950 DH</span> فالشهر: 5 حصص فالسيمانة، كل حصة ساعتين</li>
-          <li><span class="lat">150 DH</span> ديال التسجيل، مرة وحدة</li>
-          <li>الحصة الأولى تجريبية وفابور</li>
-          <li>10 بلايص فقط فكل مجموعة</li>
-        </ul>
-      </div>
-      <fieldset>
-        <legend>فين وصلتي دابا؟</legend>
-        <div class="opts">
-          <label class="opt"><input type="radio" name="ready" value="واجد نتسجل ونبدا"><span>واجد نتسجل ونبدا</span></label>
-          <label class="opt"><input type="radio" name="ready" value="بغيت نجرب الحصة التجريبية أولا"><span>بغيت نجرب الحصة التجريبية أولا</span></label>
-          <label class="opt"><input type="radio" name="ready" value="باقي كنفكر وعندي أسئلة"><span>باقي كنفكر وعندي أسئلة</span></label>
-        </div>
-      </fieldset>
-    </section>
-
-    <section class="step" data-t="الحجز" hidden>
-      <label class="f" for="name">الاسم الكامل ديالك</label>
-      <input type="text" id="name" name="name" autocomplete="name" placeholder="مثلا: سارة العلوي">
-      <div class="recap" id="recap"></div>
-    </section>
-
+    <div id="body"></div>
     <p class="err" id="err" role="alert"></p>
     <div class="nav">
-      <button type="submit" class="next" id="next">كمل</button>
+      <button type="submit" class="next" id="next"></button>
       <button type="button" class="back" id="back" hidden>رجوع</button>
     </div>
-    <p class="note" id="note">كتاخد أقل من دقيقة.</p>
+    <p class="note" id="note"></p>
   </form>
 </main>
 <footer><span class="lat">Talkify</span> · مركز اللغة الألمانية · <span class="lat">Témara</span></footer>
 </div>
 <script>
-// Answers travel with the visitor to WhatsApp: the last step builds one Message holding every choice.
 const WA = '212674967092';
-const f = document.getElementById('f'), steps = [...f.querySelectorAll('.step')], err = document.getElementById('err'),
-      next = document.getElementById('next'), back = document.getElementById('back'), prog = document.getElementById('prog'),
-      bar = prog.parentElement, stepN = document.getElementById('stepN'), stepT = document.getElementById('stepT'),
-      note = document.getElementById('note'), lvlBox = document.getElementById('lvlBox'), recap = document.getElementById('recap');
-const NEED = [['goal', 'level'], ['slot', 'start', 'city'], ['ready'], []];
-const NOTES = ['كتاخد أقل من دقيقة.', 'الدروس من الاثنين للجمعة.', 'الحصة الأولى فابور، بلا حتى التزام.', 'كيتحل ليك WhatsApp بالـ Message واجد، غير صيفطو.'];
-let i = 0;
-const val = n => (f.querySelector('input[name="' + n + '"]:checked') || {}).value || '';
+const svg = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>', L = t => '<span class="lat">' + t + '</span>';
+const IC = {
+  tool: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.8-.7-.7-2.8z"/>',
+  bag: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',
+  cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c3 2.5 9 2.5 12 0v-4.5M22 9v6"/>',
+  home: '<path d="M3 11l9-8 9 8M5 9.5V20h14V9.5"/><path d="M12 17s-3-1.8-3-3.7a1.5 1.5 0 0 1 3-.4 1.5 1.5 0 0 1 3 .4C15 15.200 12 17 12 17z"/>',
+  talk: '<path d="M4 4h16v12H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
+  b0: '<path d="M12 21v-9M12 12C12 8 9 6 5 6c0 4 3 6 7 6zM12 10c0-4 3-6 7-6 0 4-3 6-7 6z"/>',
+  b1: '<path d="M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/>',
+  b2: '<circle cx="12" cy="9" r="6"/><path d="M8.500 14L7 22l5-3 5 3-1.500-8"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v5M16 2v5"/>',
+  think: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 17v.1"/>',
+  pen: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
+};
+const CHECK = svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>');
+// Each question: name, title, short label, options [value sent, text shown, icon, small line].
+const STEPS = [
+  {t: 'الهدف', note: 'كتاخد أقل من دقيقة.', qs: [
+    {n: 'goal', q: 'علاش بغيتي تتعلم الألمانية؟', s: 'الهدف ديالك', o: [
+      ['Ausbildung فألمانيا', L('Ausbildung') + ' فألمانيا', 'tool'], ['الخدمة فألمانيا', 'نخدم فألمانيا', 'bag'],
+      ['الدراسة فألمانيا', 'نكمل قرايتي فألمانيا', 'cap'], ['نلتحق بالعائلة فألمانيا', 'نلتحق بالعائلة ديالي', 'home'], ['نتعلم اللغة', 'بغيت غير نتعلم اللغة', 'talk']]},
+    {n: 'level', q: 'شنو المستوى ديالك دابا؟', s: 'المستوى ديالك', o: [
+      ['مبتدئ من الصفر', 'غادي نبدا من الصفر', 'b0'], ['قريت شوية من قبل', 'قريت شوية من قبل', 'b1'], ['عندي A1 ولا كثر', 'عندي ' + L('A1') + ' ولا كثر', 'b2']]}]},
+  {t: 'الوقت', note: 'الدروس من الاثنين للجمعة.', qs: [
+    {n: 'slot', q: 'أشمن توقيت كيناسبك؟', s: 'التوقيت', two: true, o: [
+      ['9:30', L('9:30'), '', 'الصباح'], ['12:00', L('12:00'), '', 'الظهر'], ['15:00', L('15:00'), '', 'العشية'], ['17:00', L('17:00'), '', 'العشية'], ['19:00', L('19:00'), '', 'الليل']]},
+    {n: 'start', q: 'فوقاش بغيتي تبدا؟', s: 'البداية', o: [
+      ['هاد السيمانة', 'هاد السيمانة', 'bolt'], ['الشهر الجاي', 'الشهر الجاي', 'cal'], ['مازال ما قررت', 'مازال ما قررت', 'think']]},
+    {n: 'city', q: 'فين ساكن؟', s: 'المدينة', two: true, o: [
+      ['Témara', L('Témara')], ['Rabat', L('Rabat')], ['Salé', L('Salé')], ['مدينة أخرى', 'مدينة أخرى']]}]},
+  {t: 'الثمن', note: 'الحصة الأولى فابور، بلا حتى التزام.', price: true, qs: [
+    {n: 'ready', q: 'فين وصلتي دابا؟', s: 'القرار', o: [
+      ['واجد نتسجل ونبدا', 'واجد نتسجل ونبدا', 'pen'], ['بغيت نجرب الحصة التجريبية أولا', 'نجرب الحصة التجريبية أولا', 'eye'], ['باقي كنفكر وعندي أسئلة', 'باقي كنفكر وعندي أسئلة', 'think']]}]},
+  {t: 'الحجز', note: 'كيتحل ليك WhatsApp والـ Message واجد. غير صيفطو.', qs: []}
+];
+const PRICE = '<div class="price"><div class="big">الساعة بأقل من<b>25 DH</b></div><div class="two-p"><div><b>950 DH</b>فالشهر</div><div><b>150 DH</b>التسجيل، مرة وحدة</div></div><p>5 حصص فالسيمانة، كل حصة ساعتين</p><p>10 بلايص فقط فكل مجموعة</p></div>';
+const $ = id => document.getElementById(id), f = $('f'), body = $('body'), err = $('err'), next = $('next'), back = $('back');
+const A = {}; let i = 0, open = 0, name = '';
+const label = q => (q.o.find(o => o[0] === A[q.n]) || [])[1] || '';
+const ready = () => i === 3 || STEPS[i].qs.every(q => A[q.n]);
 
-function show() {
-  steps.forEach((s, k) => { s.hidden = k !== i; });
-  prog.style.width = (25 * (i + 1)) + '%'; bar.setAttribute('aria-valuenow', i + 1);
-  stepN.textContent = 'المرحلة ' + (i + 1) + ' من 4'; stepT.textContent = steps[i].dataset.t;
-  back.hidden = i === 0; err.textContent = ''; note.textContent = NOTES[i];
-  const last = i === 3;
-  next.textContent = last ? 'صيفط الطلب ف WhatsApp' : 'كمل'; next.classList.toggle('wa', last);
-  if (last) {
-    const rows = [['الهدف', val('goal')], ['المستوى', val('level')], ['التوقيت', val('slot')], ['البداية', val('start')]];
-    recap.innerHTML = ''; for (const [a, b] of rows) { const d = document.createElement('div'), s = document.createElement('span'), v = document.createElement('b'); s.textContent = a; v.textContent = b; d.append(s, v); recap.appendChild(d); }
+function question(q, k, anim) {
+  const last = k === STEPS[i].qs.length - 1;
+  if (k === open) {
+    return '<fieldset class="open k' + k + (anim ? ' in' : '') + '" aria-labelledby="h' + k + '"><div class="h" id="h' + k + '">' + (STEPS[i].qs.length > 1 ? '<span class="num">' + (k + 1) + '</span>' : '') + q.q + '</div><div class="opts' + (q.two ? ' two' : '') + '">'
+      + q.o.map(o => '<label class="opt"><input type="radio" name="' + q.n + '" value="' + o[0] + '"' + (A[q.n] === o[0] ? ' checked' : '') + '><span>'
+        + (o[2] ? '<span class="ic">' + svg(IC[o[2]]) + '</span>' : '') + '<span class="tx">' + o[1] + (o[3] ? '<small>' + o[3] + '</small>' : '') + '</span><span class="rd">' + CHECK + '</span></span></label>').join('') + '</div></fieldset>';
   }
-  if (i > 0) document.querySelector('.card').scrollIntoView({block: 'start', behavior: 'smooth'});
+  if (A[q.n]) return '<button type="button" class="sum" data-k="' + k + '"><span class="ok">' + CHECK + '</span><span class="t"><small>' + q.s + '</small><b>' + label(q) + '</b></span><span class="ed">بدل</span></button>';
+  return '<div class="wait"><span class="num">' + (k + 1) + '</span>' + q.q + '</div>';
+}
+function buttons() {
+  const last = i === 3;
+  next.className = 'next' + (last ? ' wa' : ready() ? ' go' : '');
+  next.innerHTML = last ? 'صيفط ف ' + L('WhatsApp') : 'كمل' + svg('<path d="M19 12H5M11 6l-6 6 6 6"/>');
+}
+function draw(anim) {
+  const s = STEPS[i];
+  $('steps').innerHTML = STEPS.map((x, k) => '<li class="' + (k < i ? 'done' : k === i ? 'now' : '') + '"' + (k === i ? ' aria-current="step"' : '') + '><i>' + (k < i ? CHECK : k + 1) + '</i>' + x.t + '</li>').join('');
+  if (i < 3) body.innerHTML = (s.price ? PRICE : '') + '<div class="qs">' + s.qs.map((q, k) => question(q, k, anim)).join('') + '</div>';
+  else {
+    const all = STEPS.flatMap(x => x.qs).filter(q => ['goal', 'level', 'slot', 'start'].includes(q.n));
+    body.innerHTML = '<div class="tick"><strong>الحصة التجريبية ديالك، فابور</strong>' + all.map(q => '<div><span>' + q.s + '</span><b>' + label(q) + '</b></div>').join('') + '</div>'
+      + '<div class="open k0"><label class="f" for="name">الاسم الكامل ديالك</label><input type="text" id="name" autocomplete="name" placeholder="مثلا: سارة العلوي"></div>';
+    $('name').value = name; $('name').oninput = e => { name = e.target.value; err.textContent = ''; };
+  }
+  back.hidden = i === 0; $('note').textContent = s.note; err.textContent = ''; buttons();
+}
+function step(n) {
+  i = n; const qs = STEPS[i].qs, k = qs.findIndex(q => !A[q.n]); open = k < 0 ? qs.length - 1 : k;
+  draw(true); $('card').scrollIntoView({block: 'start'});
   if (window.fbq) fbq('trackCustom', 'FormStep', {step: i + 1});
 }
-// The second question only appears once the first is answered, so the first screen stays a single easy tap.
-f.addEventListener('change', e => { if (e.target.name === 'goal') lvlBox.hidden = false; err.textContent = ''; });
-back.onclick = () => { if (i > 0) { i--; show(); } };
+function advance() {
+  const k = STEPS[i].qs.findIndex(q => !A[q.n]);
+  if (k >= 0 && k !== open) { open = k; draw(true); const el = body.querySelector('.open'); if (el.getBoundingClientRect().bottom > innerHeight) el.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
+}
+// A tap picks and moves on; arrow keys only pick, and Enter moves on.
+let tapped = false;
+body.addEventListener('pointerdown', () => { tapped = true; });
+document.addEventListener('keydown', () => { tapped = false; });
+body.addEventListener('change', e => {
+  if (e.target.type !== 'radio') return;
+  A[e.target.name] = e.target.value; err.textContent = ''; buttons();
+  if (tapped) setTimeout(advance, 220);
+});
+body.addEventListener('click', e => { const b = e.target.closest('.sum'); if (b) { open = +b.dataset.k; draw(true); } });
+back.onclick = () => step(i - 1);
 f.addEventListener('submit', e => {
   e.preventDefault();
   if (f.website.value) return;
-  if (NEED[i].some(n => !val(n))) { lvlBox.hidden = false; err.textContent = 'عافاك اختار جواب لكل سؤال.'; return; }
-  if (i < 3) { i++; show(); return; }
-  const name = f.name.value.trim();
-  if (name.length < 3) { err.textContent = 'عافاك كتب الاسم الكامل ديالك.'; f.name.focus(); return; }
+  if (!ready()) { const was = open; advance(); if (was === open) err.textContent = 'عافاك اختار جواب باش تكمل.'; return; }
+  if (i < 3) return step(i + 1);
+  const nm = name.trim();
+  if (nm.length < 3) { err.textContent = 'عافاك كتب الاسم الكامل ديالك.'; $('name').focus(); return; }
   const m = 'سلام، بغيت نحجز الحصة التجريبية فابور ف Talkify.\n'
-    + 'الاسم: ' + name + '\n'
-    + 'الهدف ديالي: ' + val('goal') + '\n'
-    + 'المستوى: ' + val('level') + '\n'
-    + 'التوقيت: ' + val('slot') + ' (من الاثنين للجمعة)\n'
-    + 'بغيت نبدا: ' + val('start') + '\n'
-    + 'المدينة: ' + val('city') + '\n'
-    + 'فين وصلت: ' + val('ready');
-  if (window.fbq) fbq('track', 'Lead', {content_name: val('slot')});
+    + 'الاسم: ' + nm + '\nالهدف ديالي: ' + A.goal + '\nالمستوى: ' + A.level + '\nالتوقيت: ' + A.slot + ' (من الاثنين للجمعة)\nبغيت نبدا: ' + A.start + '\nالمدينة: ' + A.city + '\nفين وصلت: ' + A.ready;
+  if (window.fbq) fbq('track', 'Lead', {content_name: A.slot});
   location.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(m);
 });
-show();
+draw(false);
 </script>
 </body>
 </html>
