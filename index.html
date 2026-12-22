@@ -55,7 +55,7 @@ fbq('set','autoConfig',false,'1025056350676010');fbq('init','1025056350676010');
 </head>
 <body>
 <main class="stage" id="stage">
-  <video id="va" class="top" playsinline preload="auto" poster="poster.jpg" src="v1.mp4?v=2"></video>
+  <video id="va" class="top" playsinline preload="auto" poster="poster.jpg?v=3"></video>
   <video id="vb" playsinline preload="auto"></video>
   <div class="wait" id="wait" hidden></div>
   <div class="bar"><i id="prog"></i></div>
@@ -116,9 +116,19 @@ document.getElementById('sheetX').onclick = () => { sheet.hidden = true; };
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
 
 // Films already downloaded, kept in memory so the next one starts at once.
-const ready = new Map(), url = id => id + '.mp4?v=2';
+// Full HD by default; a light copy for slow connections, or as soon as a film stalls.
+const net = navigator.connection || {};
+let light = !!net.saveData || /2g|3g/.test(net.effectiveType || '') || (net.downlink || 10) < 1.2, curId = 'v1', stallT = 0;
+const ready = new Map(), url = id => id + (light ? '.mp4?v=3' : 'hd.mp4?v=3');
+function goLight() {
+  if (light || ready.has(curId) || vid.paused) return;
+  light = true; if (job) { job.ctl.abort(); job = null; }
+  const v = vid, t = v.currentTime; v.src = url(curId);
+  v.addEventListener('loadedmetadata', () => { if (t) v.currentTime = t; }, {once: true});
+  v.play().then(() => { if (!v.muted) start(); }).catch(e => { if (e.name === 'NotAllowedError') { v.muted = true; sound.hidden = false; v.play().catch(() => {}); } });
+}
 let job = null, waitT = 0;
-function busy(on) { clearTimeout(waitT); if (on) waitT = setTimeout(() => { wait.hidden = false; }, 350); else wait.hidden = true; }
+function busy(on) { clearTimeout(waitT); clearTimeout(stallT); if (on) { waitT = setTimeout(() => { wait.hidden = false; }, 350); stallT = setTimeout(goLight, 1300); } else wait.hidden = true; }
 
 // Fetch the films the visitor can reach next, one at a time, and only once the current film is fully downloaded.
 async function prefetch() {
@@ -138,7 +148,7 @@ async function prefetch() {
 
 // The current film stays on screen until the next one is really playing.
 function go(id, from) {
-  cur = NODES[id]; shown = false; box.className = 'choices'; box.innerHTML = '';
+  cur = NODES[id]; curId = id; shown = false; box.className = 'choices'; box.innerHTML = '';
   if (job) { job.ctl.abort(); job = null; }
   const old = vid; old.pause(); vid = spare; spare = old;
   const v = vid; let done = false;
@@ -178,8 +188,10 @@ for (const v of [vid, spare]) {
 }
 setInterval(prefetch, 1000);
 
+vid.src = url('v1');
 // Start at once. Browsers refuse sound before a first tap, so the film then starts silent with one big button that restarts it with sound.
-vid.play().then(start).catch(() => {
+vid.play().then(start).catch(e => {
+  if (e.name === 'AbortError') return; // the film was only swapped for its light copy
   vid.muted = true; sound.hidden = false;
   vid.play().catch(() => {});
 });
