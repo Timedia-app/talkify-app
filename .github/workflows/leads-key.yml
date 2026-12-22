@@ -1,0 +1,10 @@
+name: Site web -> app (installation, une seule fois)
+on: { push: { branches: [leads-key] } }
+permissions: { contents: read }
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/seal-key.mjs
+        env: { FIREBASE_SERVICE_ACCOUNT: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
