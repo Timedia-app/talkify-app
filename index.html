@@ -111,7 +111,13 @@ function openSheet() {
   for (const t of SLOTS) {
     const a = document.createElement('a'); a.href = waFor(t); a.target = '_blank'; a.rel = 'noopener';
     a.innerHTML = '<b dir="ltr">' + t + '</b><span>حجز ←</span>';
-    a.onclick = () => { ev('track', 'Contact', {content_name: t}); sheet.hidden = true; };
+    // Send Contact first, then open WhatsApp: leaving the page at once (in-app browsers) can drop the event.
+    a.onclick = e => {
+      e.preventDefault(); sheet.hidden = true;
+      const go = () => { if (go.done) return; go.done = true; location.href = a.href; };
+      try { fbq('track', 'Contact', {content_name: t}, {eventID: 'c' + Date.now()}); } catch (x) {}
+      setTimeout(go, 450);
+    };
     slots.appendChild(a);
   }
   sheet.hidden = false;
