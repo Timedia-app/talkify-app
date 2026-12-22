@@ -835,7 +835,7 @@ function studentForm(s = null, prefill = {}) {
     <label class="f">Nom complet</label><input id="fName" value="${esc(v.name)}">
     <div class="grid2"><div><label class="f">Téléphone</label><input id="fPhone" inputmode="tel" value="${esc(v.phone)}"></div>
     <div><label class="f">2e numéro (parent)</label><input id="fPhone2" inputmode="tel" value="${esc(v.phone2)}"></div></div>
-    <div class="grid2"><div><label class="f">Source</label><select id="fSource">${["Ads", "Direct", "Recommandation", "WhatsApp", "Instagram", "Autre"].map(o => `<option ${v.source === o ? "selected" : ""}>${o}</option>`).join("")}</select></div>
+    <div class="grid2"><div><label class="f">Source</label><select id="fSource">${["Ads", "Site web", "Direct", "Recommandation", "WhatsApp", "Instagram", "Autre"].map(o => `<option ${v.source === o ? "selected" : ""}>${o}</option>`).join("")}</select></div>
     <div><label class="f">Recommandé par / détail</label><input id="fSourceNote" value="${esc(v.sourceNote)}"></div></div>
     <div id="fAdsBox" class="${v.source === "Ads" ? "" : "hidden"}"><label class="f">Ads de qui ?</label>
       <div class="opts" id="fAds"><button type="button" data-o="resp" class="${v.adsOwner === "resp" ? "on" : ""}">Ads de ${esc(CONFIG.respName)}</button><button type="button" data-o="admin" class="${v.adsOwner === "admin" ? "on" : ""}">Ads de ${esc(CONFIG.adminName)}</button></div></div>
@@ -1126,19 +1126,22 @@ function proMsg(p) {
     "Test de niveau": `السلام عليكم${n} 👋 شكرا على الـ test de niveau. الگروپ اللي مناسب ليك عندو بلايص قليلة باقية، واش نسجلوك هاد السيمانة؟`,
     "Perdu": `السلام عليكم${n} 👋 معاك ${CONFIG.centerName}. عندنا گروپ جديد غادي يبدا قريب، واش مازال مهتم؟`
   };
+  if (p.source === "Site web" && p.status === "Nouveau") return `السلام عليكم${n} 👋 معاك ${CONFIG.centerName}. توصلنا بالطلب ديالك فالموقع${p.slot ? " على التوقيت ديال " + p.slot : ""}. فوقاش يناسبك تجي للحصة التجريبية فابور؟`;
   return M[p.status] || M["Nouveau"];
 }
 const isRelance = p => p.nextFollow && p.nextFollow <= TODAY() && !["Inscrit", "Perdu"].includes(p.status);
 function prospectRow(p) {
   const late = isRelance(p);
   return `<div class="item" data-pro="${p.id}"><div class="av">${initials(p.name || "?")}</div>
-    <div class="mid"><div class="nm">${esc(p.name || "Sans nom")}</div><div class="meta">${esc(p.phone || "Pas de numéro")} · ${esc(p.level || "")} · ${esc(p.source || "")}</div>
+    <div class="mid"><div class="nm">${esc(p.name || "Sans nom")}</div><div class="meta">${esc(p.phone || "Pas de numéro")} · ${esc(p.level || "")} · ${esc(p.source || "")}${p.slot ? " · ⏰ " + esc(p.slot) : ""}</div>
     <div style="margin-top:4px"><span class="chip ${p.status === "Inscrit" ? "st-ok" : p.status === "Perdu" ? "st-off" : "st-soon"}">${esc(p.status)}</span>${late ? ` <span class="chip st-late">Relance ${p.nextFollow < TODAY() ? "en retard" : "aujourd'hui"}</span>` : p.nextFollow && !["Inscrit", "Perdu"].includes(p.status) ? ` <span class="chip st-missing">Relance ${fmtDate(p.nextFollow)}</span>` : ""}</div></div>
     <div class="end"><button class="wa y" data-offer="${p.id}" title="Proposer une offre">✨</button>${waBtn(p.phone, proMsg(p), "prospect", p.id, "Relance · " + p.status)}</div></div>`;
 }
 const PCASES = [
   { k: "relance", t: "À relancer aujourd'hui", icon: "alert", cls: n => n ? "k-red" : "k-soft", f: isRelance,
     how: ["Envoie le Message 💬 (il est déjà écrit selon l'étape)", "Note la réponse", "Choisis la date de la prochaine relance"] },
+  { k: "web", t: "Site web", icon: "target", cls: () => "k-yel", f: p => p.source === "Site web",
+    how: ["Ces personnes ont rempli le formulaire du site", "Leurs réponses (horaire, objectif, niveau) sont dans la « Note »", "Appelle ou envoie le Message 💬 le plus vite possible"] },
   { k: "Nouveau", t: "Nouveaux", icon: "userPlus", cls: () => "k-teal", f: p => p.status === "Nouveau",
     how: ["Premier contact : présente Talkify", "Demande la langue et l'horaire qui lui convient", "S'il/elle est intéressé(e) → statut « Intéressé »"] },
   { k: "Intéressé", t: "Intéressés", icon: "target", cls: () => "k-yel", f: p => p.status === "Intéressé",
@@ -1184,7 +1187,7 @@ function viewProspects() {
 }
 function prospectCase(k) {
   state.case = "";
-  const c = PCASES.find(x => x.k === k), list = data.prospects.filter(c.f).sort((a, b) => (a.nextFollow || "9").localeCompare(b.nextFollow || "9"));
+  const c = PCASES.find(x => x.k === k), list = data.prospects.filter(c.f).sort((a, b) => k === "web" ? (b.createdAt || "").localeCompare(a.createdAt || "") : (a.nextFollow || "9").localeCompare(b.nextFollow || "9"));
   sheet(`<div class="case-head"><span class="c-ic">${ic(c.icon, 22)}</span><div><h2>${c.t}</h2><div class="sub">${list.length} prospect(s)</div></div></div>
     <div class="how"><b>Ce qu'il faut faire</b><ol>${c.how.map(x => `<li>${x}</li>`).join("")}</ol></div>
     <div class="list">${list.map(prospectRow).join("") || `<div class="empty">Personne à cette étape</div>`}</div>
@@ -1216,7 +1219,7 @@ function prospectForm(p = null) {
   const v = p || { status: "Nouveau", source: "Ads", level: "A1", mode: "Présentiel", nextFollow: TODAY() };
   sheet(`<h2>${p ? "Modifier" : "Nouveau prospect"}</h2>
     <div class="grid2"><div><label class="f">Nom</label><input id="qName" value="${esc(v.name)}"></div><div><label class="f">Téléphone</label><input id="qPhone" inputmode="tel" value="${esc(v.phone)}"></div></div>
-    <div class="grid2"><div><label class="f">Source</label><select id="qSource">${["Ads", "WhatsApp", "Direct", "Recommandation", "Instagram", "Autre"].map(o => `<option ${v.source === o ? "selected" : ""}>${o}</option>`).join("")}</select></div>
+    <div class="grid2"><div><label class="f">Source</label><select id="qSource">${["Ads", "Site web", "WhatsApp", "Direct", "Recommandation", "Instagram", "Autre"].map(o => `<option ${v.source === o ? "selected" : ""}>${o}</option>`).join("")}</select></div>
     <div><label class="f">Niveau</label><select id="qLevel">${["A1", "A2", "B1", "B2", "C1", "Accéléré", "Soutien scolaire"].map(o => `<option ${v.level === o ? "selected" : ""}>${o}</option>`).join("")}</select></div></div>
     <div class="grid2"><div><label class="f">Mode</label><select id="qMode">${["Présentiel", "En ligne"].map(o => `<option ${v.mode === o ? "selected" : ""}>${o}</option>`).join("")}</select></div>
     <div><label class="f">Prochaine relance</label><input id="qNext" type="date" value="${esc(v.nextFollow)}"></div></div>
