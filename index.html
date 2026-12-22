@@ -98,8 +98,12 @@ let cur = NODES.v1, shown = false, goal = '', goalNode = '';
 const seen = new Set();
 const NAMES = {ausb: 'Ausbildung', job: 'Khedma', lang: 'Logha', prix: 'Prix', temps: 'Horaires', cours: 'Cours', apres: 'Apres B1', peur: 'Doute'};
 const ev = (kind, name, data) => { try { fbq(kind, name, data); } catch (e) {} };
+// Our own funnel log: one anonymous id per visit, each step sent to talkify-funnel (no personal data).
+const SID = Math.random().toString(36).slice(2, 10), SRC = /fbclid|utm_source=(fb|ig|facebook|instagram)/i.test(location.search) ? 'meta' : 'direct';
+const T = (e, d) => { try { navigator.sendBeacon('https://talkify-funnel.maddahmohamed66.workers.dev/', new Blob([JSON.stringify({sid: SID, ev: e, d: d || '', src: SRC})], {type: 'text/plain'})); } catch (x) {} };
+T('view');
 let started = false;
-function start() { if (!started) { started = true; ev('track', 'ViewContent', {content_name: 'video start'}); } }
+function start() { if (!started) { started = true; T('start'); ev('track', 'ViewContent', {content_name: 'video start'}); } }
 
 // The WhatsApp message carries everything the visitor chose: goal and class time.
 function waFor(t) {
@@ -107,7 +111,7 @@ function waFor(t) {
   return 'https://wa.me/212674967092?text=' + encodeURIComponent(m);
 }
 function openSheet() {
-  vid.pause(); slots.innerHTML = ''; ev('trackCustom', 'OpenTimes');
+  vid.pause(); slots.innerHTML = ''; ev('trackCustom', 'OpenTimes'); T('open_times', goal);
   for (const t of SLOTS) {
     const a = document.createElement('a'); a.href = waFor(t); a.target = '_blank'; a.rel = 'noopener';
     a.innerHTML = '<b dir="ltr">' + t + '</b><span>حجز ←</span>';
@@ -115,14 +119,14 @@ function openSheet() {
     a.onclick = e => {
       e.preventDefault(); sheet.hidden = true;
       const go = () => { if (go.done) return; go.done = true; location.href = a.href; };
-      try { fbq('track', 'Contact', {content_name: t}, {eventID: 'c' + Date.now()}); } catch (x) {}
+      T('contact', t); try { fbq('track', 'Contact', {content_name: t}, {eventID: 'c' + Date.now()}); } catch (x) {}
       setTimeout(go, 450);
     };
     slots.appendChild(a);
   }
   sheet.hidden = false;
 }
-document.getElementById('book').onclick = e => { e.stopPropagation(); ev('trackCustom', 'BookTop'); openSheet(); };
+document.getElementById('book').onclick = e => { e.stopPropagation(); ev('trackCustom', 'BookTop'); T('book_top', curId); openSheet(); };
 document.getElementById('sheetX').onclick = () => { sheet.hidden = true; };
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.hidden = true; });
 
@@ -172,7 +176,7 @@ function go(id, from) {
   v.play().catch(() => {});
 }
 function showChoices() {
-  if (shown) return; shown = true;
+  if (shown) return; shown = true; if (cur.items === END) T('end', curId);
   box.className = 'choices on' + (cur.many ? ' many' : ''); box.innerHTML = '';
   for (const it of cur.items) {
     const b = document.createElement('button'); b.type = 'button'; b.innerHTML = it.l;
@@ -180,7 +184,7 @@ function showChoices() {
     else if (it.again) { b.className = 'again'; b.onclick = e => { e.stopPropagation(); go(goalNode, NODES[goalNode].at - .1); }; }
     else {
       if (seen.has(it.to)) b.className = 'seen';
-      b.onclick = e => { e.stopPropagation(); ev('trackCustom', it.goal ? 'Goal' : 'Question', {choice: NAMES[it.to]}); if (it.goal) { goal = it.goal; goalNode = it.to; } else seen.add(it.to); go(it.to); };
+      b.onclick = e => { e.stopPropagation(); ev('trackCustom', it.goal ? 'Goal' : 'Question', {choice: NAMES[it.to]}); T(it.goal ? 'goal' : 'question', NAMES[it.to]); if (it.goal) { goal = it.goal; goalNode = it.to; } else seen.add(it.to); go(it.to); };
     }
     box.appendChild(b);
   }
@@ -207,7 +211,7 @@ vid.play().then(start).catch(e => {
   vid.muted = true; sound.hidden = false;
   vid.play().catch(() => {});
 });
-sound.addEventListener('click', () => { sound.hidden = true; vid.muted = false; vid.currentTime = 0; shown = false; box.className = 'choices'; vid.play(); start(); });
+sound.addEventListener('click', () => { T('sound'); sound.hidden = true; vid.muted = false; vid.currentTime = 0; shown = false; box.className = 'choices'; vid.play(); start(); });
 </script>
 </body>
 </html>
