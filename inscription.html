@@ -18,7 +18,9 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .top{background:var(--tq);padding:calc(16px + env(safe-area-inset-top)) 20px 92px;text-align:center}
 .brand{font:800 22px var(--lat);letter-spacing:.5px;direction:ltr;display:inline-block;position:relative;color:#fff}
 .brand::after{content:"";position:absolute;top:-1px;right:-11px;width:8px;height:8px;border-radius:50%;background:var(--yl)}
-h1{margin:12px auto 4px;font-size:28px;font-weight:900;line-height:1.3;max-width:19ch;text-wrap:balance;color:#fff}
+h1{margin:12px auto 10px;font-size:31px;font-weight:900;line-height:1.3;color:#fff}
+.big25{display:flex;align-items:center;justify-content:center;gap:9px;width:max-content;margin:8px auto 0;padding:3px 18px;border-radius:18px;background:var(--yl);color:var(--dk);font-size:26px;transform:rotate(-1.5deg)}
+.big25 b{font-size:42px;line-height:1.25}
 .top p{margin:0 auto;max-width:36ch;font-size:16px;font-weight:700;text-wrap:balance}
 .wrap{padding:0 12px calc(28px + env(safe-area-inset-bottom))}
 .card{background:#fff;border-radius:24px;max-width:520px;margin:-72px auto 0;padding:16px 14px;box-shadow:0 14px 34px rgba(6,47,44,.14);scroll-margin-top:10px}
@@ -137,15 +139,15 @@ button:focus-visible{outline:3px solid var(--dk);outline-offset:2px}
 .cta{display:flex;align-items:center;justify-content:center;width:100%;margin-top:22px;border:0;border-radius:17px;min-height:62px;background:var(--yl);color:var(--dk);font-size:20px;font-weight:900;box-shadow:0 8px 20px rgba(255,201,60,.5)}
 .hp{position:absolute;right:-9999px;width:1px;height:1px;overflow:hidden}
 footer{max-width:520px;margin:18px auto 0;text-align:center;color:var(--mut);font-size:14px;font-weight:700}
-@media (max-width:350px){h1{font-size:24px}.two{grid-template-columns:1fr}}
+@media (max-width:350px){h1{font-size:26px}.big25{font-size:21px}.big25 b{font-size:34px}.two{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand">Talkify</div>
-  <h1>تعلم الألمانية من الصفر ف <span class="lat">Témara</span></h1>
-  <p>4 مراحل قصار، وتحجز الحصة التجريبية ديالك فابور.</p>
+  <h1>هضر بالألمانية بأقل من <span class="big25"><b class="lat">25 DH</b> للساعة</span></h1>
+  <p>من الصفر، فقسم حقيقي ف <span class="lat">Témara</span>. والحصة الأولى فابور.</p>
 </header>
 <div class="wrap">
 <main class="card" id="card">
