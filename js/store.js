@@ -75,6 +75,9 @@ export async function login(role, code) {
   await fb.au.signInWithEmailAndPassword(fb.auth, email, "talkify-" + code);
 }
 
+/* Jeton Firebase de la personne connectée (pour les services externes : parcours du site vidéo). */
+export const idToken = async () => (DEMO || !fb?.auth.currentUser) ? null : fb.auth.currentUser.getIdToken();
+
 export async function logout() {
   if (DEMO) { localStorage.removeItem(KEY + "_user"); session.user = null; location.reload(); return; }
   await fb.au.signOut(fb.auth); location.reload();

@@ -1,6 +1,6 @@
 import { CONFIG, DEMO } from "./config.js";
 import { ic } from "./icons.js";
-import { data, onData, session, initAuth, login, logout, add, update, remove, resetDemo, enablePush, testNotification, ROLE_NAMES, autoPush } from "./store.js";
+import { data, onData, session, initAuth, login, logout, add, update, remove, resetDemo, enablePush, testNotification, ROLE_NAMES, autoPush, idToken } from "./store.js";
 import { adsOfMonth, profPayroll, todayISO, addMonths, addDays, payStatus, isOut, dailySummary, waLink, fmtDate, fmtDH, absenceStreaks, monthEnd, toCollect, monthCharges, dayReport, DEFAULT_CHARGES, primeFor, inscriptionsOf, weekStart, periodReport } from "./logic.js";
 const charges = () => ({ ...DEFAULT_CHARGES, ...(data.settings.find(x => x.id === "charges") || {}) });
 
@@ -577,6 +577,7 @@ function viewAdminHome(sum) {
       ${aBox("pros", "k-teal", "phone", "Prospects", proToday, "", `contactés aujourd'hui · ${interested} intéressé(s)`)}
       ${aBox("ins", "k-ysoft", "userPlus", "Inscriptions du mois", insMonth, "", `${data.students.filter(s => (s.regDate || "").startsWith(month) && s.source === "Ads" && s.adsOwner === "resp").length} via Ads ${esc(CONFIG.respName)}`)}
       ${aBox("groups", "k-soft", "book", "Places libres", freeTot, "", `${actives.length} élèves dans ${data.groups.length} groupes`)}
+      <button class="case k-dark" id="funnelCase"><span class="c-row"><span class="c-ic">${ic("target", 18)}</span><span class="c-n">▶</span></span><span class="c-t">Site vidéo · parcours</span><span class="c-s">Où les visiteurs s'arrêtent avant de réserver</span><span class="c-foot"><span>&nbsp;</span><span class="c-go">Voir ${ic("chev", 14, 2.6)}</span></span></button>
       ${aBox("gone", gone.length ? "k-rsoft" : "k-soft", "userX", "Inscrits puis partis", gone.length, gone.length ? fmtDH(gone.reduce((t, s) => t + Number(s.lostBalance || 0), 0)) + " perdus" : "", "aucun")}
     </div>
 
@@ -592,8 +593,38 @@ function viewAdminHome(sum) {
   `;
   $("#leadsCase").onclick = () => prospectCase("web");
   $("#openReportA").onclick = () => reportSheet("day");
+  $("#funnelCase").onclick = () => funnelSheet(1);
   $("#view").querySelectorAll("[data-a]").forEach(b => b.onclick = () => adminCase(b.dataset.a, sum));
   $("#view").querySelectorAll("[data-jump]").forEach(k => k.onclick = () => go("finance"));
+}
+/* ---------- Parcours du site vidéo (talkify-b1) : chaque étape avant la réservation WhatsApp ---------- */
+const FUNNEL_API = "https://talkify-funnel.maddahmohamed66.workers.dev/api";
+const FUNNEL_STEPS = [["view", "Sont entrés sur le site"], ["start", "Ont lancé la vidéo"], ["goal", "Ont choisi leur objectif"], ["question", "Ont choisi une question"], ["end", "Arrivés à la dernière vidéo"], ["open_times", "Ont ouvert les horaires (réserver)"], ["contact", "Partis sur WhatsApp (Contact)"]];
+async function funnelSheet(days) {
+  const per = [[1, "Aujourd'hui"], [2, "2 jours"], [7, "7 jours"], [30, "30 jours"]];
+  const tabs = `<div class="opts" id="fnDays" style="margin:8px 0 4px">${per.map(([j, l]) => `<button type="button" data-j="${j}" class="${j === days ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  sheet(`<h2>Site vidéo · parcours</h2><div class="sub">Chaque visiteur venu de la pub, étape par étape jusqu'à WhatsApp</div>${tabs}<div id="fnBody"><div class="empty">Chargement…</div></div>`, (root, close) => {
+    root.querySelector("#fnDays").onclick = e => { const b = e.target.closest("button"); if (b) { close(); funnelSheet(+b.dataset.j); } };
+  });
+  let d;
+  try {
+    const t = await idToken();
+    const r = await fetch(FUNNEL_API + "?j=" + days, { headers: t ? { authorization: "Bearer " + t } : {} });
+    if (!r.ok) throw new Error(r.status);
+    d = await r.json();
+  } catch (e) { const b = $("#fnBody"); if (b) b.innerHTML = `<div class="empty">Impossible de charger le parcours (${esc(String(e.message || e))}).<br>Vérifie la connexion internet.</div>`; return; }
+  const body = $("#fnBody"); if (!body) return;
+  const st = d.steps || {}, top = st.view || 0, pc = n => top ? Math.round(n * 100 / top) : 0;
+  const chips = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span style="display:inline-block;background:var(--soft,#eef5f4);border-radius:8px;padding:2px 8px;margin:3px 4px 0 0;font-size:13px">${esc(k)} : <b>${v}</b></span>`).join("");
+  const rows = FUNNEL_STEPS.map(([k, l], i) => {
+    const n = st[k] || 0, prev = i ? (st[FUNNEL_STEPS[i - 1][0]] || 0) : n, lost = i && prev > n ? prev - n : 0;
+    const extra = k === "open_times" ? `<div style="font-size:13px;color:var(--mute)">dont ${st.book_top || 0} par le bouton vert en haut</div>` : "";
+    const det = ["goal", "question", "end", "contact"].includes(k) ? `<div>${chips((d.det || {})[k])}</div>` : "";
+    return `<div class="item" style="cursor:default;display:block"><div style="display:flex;justify-content:space-between;font-weight:800"><span>${i + 1}. ${l}</span><span>${n} <small style="color:var(--mute)">(${pc(n)}%)</small></span></div>
+      <div class="bar" style="margin-top:6px"><i style="width:${pc(n)}%"></i></div>${lost ? `<div style="font-size:13px;color:#c0392b;margin-top:4px">−${lost} perdus à cette étape</div>` : ""}${extra}${det}</div>`;
+  }).join("");
+  const byDay = (d.byDay || []).length > 1 ? `<h3 class="sec">Jour par jour</h3><div class="list">${d.byDay.map(x => `<div class="item" style="cursor:default"><div class="mid"><div class="nm">${fmtDate(x.d)}</div></div><b>${x.view} visites · ${x.contact} WhatsApp</b></div>`).join("")}</div>` : "";
+  body.innerHTML = top ? `<div class="sub" style="margin:6px 0">${top} visite(s) · ${d.meta || 0} venues des pubs Meta</div><div class="list">${rows}</div>${byDay}` : `<div class="empty">Aucune visite sur cette période.</div>`;
 }
 function adminCase(k, sum) {
   const col = toCollect(data), T = dayTasks(sum), r = dayReport(data);
