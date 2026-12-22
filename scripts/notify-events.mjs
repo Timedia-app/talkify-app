@@ -7,7 +7,7 @@ if (!process.env.FIREBASE_SERVICE_ACCOUNT) { console.log("Secret FIREBASE_SERVIC
 const SA = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
 admin.initializeApp({ credential: admin.credential.cert(SA) });
 const db = admin.firestore();
-const REVISION_URL = "https://talkify.maddahmohamed66.workers.dev";
+const REVISION_URL = "https://talkify-cours.maddahmohamed66.workers.dev";
 
 const metaRef = db.collection("settings").doc("notify");
 const meta = (await metaRef.get()).data() || {};

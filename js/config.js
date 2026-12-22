@@ -13,7 +13,7 @@ export const CONFIG = {
   vapidKey: "BEopVBTT8j6XALGIN7vyWKcJuUDmVZY1unGVRxzapvmwSIRSvOxLuVvsWEmrrqd_-Xmw2_1cWHo6u6GXltWD3B8",
 
   // Plateforme de révision des élèves : espace professeur (résultats + activation des leçons par groupe)
-  profUrl: "https://talkify.maddahmohamed66.workers.dev/?prof=1",
+  profUrl: "https://talkify-cours.maddahmohamed66.workers.dev/?prof=1",
 
   centerName: "Talkify",
   respName: "Houda",    // responsable classe (propriétaire des « Ads de Houda »)
