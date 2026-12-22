@@ -36,7 +36,7 @@ h1{margin:12px auto 4px;font-size:28px;font-weight:900;line-height:1.3;max-width
 .qs{display:grid;gap:10px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 .q legend{display:contents}
-.num{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font:800 15px var(--lat);background:var(--tqd);color:#fff}
+.num{flex:none;min-width:30px;padding:0 8px;height:30px;border-radius:10px;display:grid;place-items:center;font:800 15px var(--lat);background:var(--tqd);color:#fff}
 .open{border-radius:20px;padding:14px 12px 12px;background:var(--c1)}
 .open .h{display:flex;align-items:center;gap:10px;margin:0 2px 12px;font-size:20px;font-weight:900;line-height:1.35}
 .k0{--c1:var(--tql)}
@@ -55,8 +55,6 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 .sum small{font-size:14px;font-weight:500}
 .sum b{font-size:18px;font-weight:900}
 .sum .ed{font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
-.wait{border:2px dashed var(--line);border-radius:16px;padding:9px 12px;display:flex;align-items:center;gap:11px;color:var(--mut);font-size:16px;font-weight:700}
-.wait .num{background:#fff;color:var(--mut);border:2px solid var(--line)}
 
 .opts{display:grid;gap:8px}
 .two{grid-template-columns:1fr 1fr}
@@ -115,6 +113,7 @@ input[type=text]:focus,input[type=tel]:focus{outline:3px solid var(--yl);outline
 .nav{display:flex;gap:9px;margin-top:14px}
 button{font-family:var(--ar);cursor:pointer}
 .next{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:17px;min-height:60px;background:#DCE8E7;color:var(--mut);font-size:20px;font-weight:900;white-space:nowrap}
+.next[hidden]{display:none}
 .next svg{width:22px;height:22px;stroke-width:2.6}
 .next.go{background:var(--yl);color:var(--dk);box-shadow:0 8px 20px rgba(255,201,60,.5)}
 .next.wa{background:var(--wa);color:#fff;box-shadow:0 8px 20px rgba(18,140,68,.32)}
@@ -122,6 +121,20 @@ button{font-family:var(--ar);cursor:pointer}
 .back[hidden]{display:none}
 button:focus-visible{outline:3px solid var(--dk);outline-offset:2px}
 .note{text-align:center;color:var(--mut);font-size:15px;font-weight:700;margin:12px 0 0;text-wrap:balance}
+.more{max-width:520px;margin:34px auto 0}
+.more h2{margin:0 4px 4px;font-size:25px;font-weight:900;line-height:1.3;text-wrap:balance}
+.more .sub{margin:0 4px 14px;font-size:17px;color:var(--mut)}
+.prof{background:var(--dk);color:#fff;border-radius:24px;overflow:hidden;margin-bottom:32px}
+.prof video{display:block;width:100%;aspect-ratio:4/4.3;object-fit:cover;object-position:50% 40%;background:#0b4a45}
+.prof div{padding:18px 18px 20px}
+.prof h2{margin:0 0 12px;color:var(--yl)}
+.prof ul{list-style:none;margin:0;padding:0;display:grid;gap:11px;font-size:18px;font-weight:700;line-height:1.4}
+.prof li{display:flex;gap:11px}
+.prof li svg{flex:none;width:24px;height:24px;color:var(--yl);stroke-width:3.2}
+.reel{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -12px;padding:0 12px 6px;scrollbar-width:none}
+.reel::-webkit-scrollbar{display:none}
+.reel video{flex:none;width:66%;max-width:270px;aspect-ratio:9/16;object-fit:cover;border-radius:20px;scroll-snap-align:center;background:#0b4a45}
+.cta{display:flex;align-items:center;justify-content:center;width:100%;margin-top:22px;border:0;border-radius:17px;min-height:62px;background:var(--yl);color:var(--dk);font-size:20px;font-weight:900;box-shadow:0 8px 20px rgba(255,201,60,.5)}
 .hp{position:absolute;right:-9999px;width:1px;height:1px;overflow:hidden}
 footer{max-width:520px;margin:18px auto 0;text-align:center;color:var(--mut);font-size:14px;font-weight:700}
 @media (max-width:350px){h1{font-size:24px}.two{grid-template-columns:1fr}}
@@ -148,6 +161,13 @@ footer{max-width:520px;margin:18px auto 0;text-align:center;color:var(--mut);fon
     <p class="note" id="note"></p>
   </form>
 </main>
+<section class="more">
+  <div class="prof"><video muted loop playsinline preload="none" poster="rhelp.jpg" data-src="rhelp.mp4" aria-label="الأستاذ كيعاون تلميذ فالقسم"></video><div><h2>الأستاذ معاك خطوة بخطوة</h2><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>كيشرح ليك الألمانية بالدارجة</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>كيبدا معاك من الصفر</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>كيهضرك من أول حصة</li></ul></div></div>
+  <h2>شوف القسم من الداخل</h2>
+  <p class="sub">فيديوهات حقيقية من الحصص ديالنا ف <span class="lat">Témara</span>.</p>
+  <div class="reel" tabindex="0" role="group" aria-label="فيديوهات من القسم"><video muted loop playsinline preload="none" poster="rclass.jpg" data-src="rclass.mp4" aria-label="الأستاذ كيشرح للقسم"></video><video muted loop playsinline preload="none" poster="rboard.jpg" data-src="rboard.mp4" aria-label="تلامذة كيكتبو فالسبورة"></video><video muted loop playsinline preload="none" poster="rprof.jpg" data-src="rprof.mp4" aria-label="الأستاذ كيكتب فالسبورة"></video><video muted loop playsinline preload="none" poster="rstart.jpg" data-src="rstart.mp4" aria-label="تلامذة فالحصة"></video><video muted loop playsinline preload="none" poster="rphone.jpg" data-src="rphone.mp4" aria-label="المراجعة فالتيليفون"></video></div>
+  <button type="button" class="cta" id="cta">حجز الحصة التجريبية فابور</button>
+</section>
 <footer><span class="lat">Talkify</span> · مركز اللغة الألمانية · <span class="lat">Témara</span></footer>
 </div>
 <script>
@@ -200,15 +220,16 @@ const ready = () => i === 3 || STEPS[i].qs.every(q => A[q.n]);
 function question(q, k, anim) {
   const last = k === STEPS[i].qs.length - 1;
   if (k === open) {
-    return '<fieldset class="open k' + k + (anim ? ' in' : '') + '" aria-labelledby="h' + k + '"><div class="h" id="h' + k + '">' + (STEPS[i].qs.length > 1 ? '<span class="num">' + (k + 1) + '</span>' : '') + q.q + '</div><div class="opts' + (q.two ? ' two' : '') + '">'
+    return '<fieldset class="open k' + k + (anim ? ' in' : '') + '" aria-labelledby="h' + k + '"><div class="h" id="h' + k + '">' + (STEPS[i].qs.length > 1 ? '<span class="num" dir="ltr">' + (k + 1) + '/' + STEPS[i].qs.length + '</span>' : '') + q.q + '</div><div class="opts' + (q.two ? ' two' : '') + '">'
       + q.o.map(o => '<label class="opt"><input type="radio" name="' + q.n + '" value="' + o[0] + '"' + (A[q.n] === o[0] ? ' checked' : '') + '><span>'
         + (o[2] ? '<span class="ic">' + svg(IC[o[2]]) + '</span>' : '') + '<span class="tx">' + o[1] + (o[3] ? '<small>' + o[3] + '</small>' : '') + '</span><span class="rd">' + CHECK + '</span></span></label>').join('') + '</div></fieldset>';
   }
   if (A[q.n]) return '<button type="button" class="sum" data-k="' + k + '"><span class="ok">' + CHECK + '</span><span class="t"><small>' + q.s + '</small><b>' + label(q) + '</b></span><span class="ed">بدل</span></button>';
-  return '<div class="wait"><span class="num">' + (k + 1) + '</span>' + q.q + '</div>';
+  return '';
 }
 function buttons() {
   const last = i === 3;
+  next.hidden = !ready();
   next.className = 'next' + (last ? ' wa' : ready() ? ' go' : '');
   next.innerHTML = last ? 'حجز البلاصة ديالي' : 'كمل' + svg('<path d="M19 12H5M11 6l-6 6 6 6"/>');
 }
@@ -270,6 +291,14 @@ function finish(ok, wa) {
   $('card').scrollIntoView({block: 'start'});
 }
 draw(false);
+$('cta').onclick = () => $('card').scrollIntoView({block: 'start', behavior: 'smooth'});
+// Classroom clips load and play only while they are on screen.
+const seen = new IntersectionObserver(es => es.forEach(({target: v, isIntersecting}) => {
+  if (!isIntersecting) return v.pause();
+  if (!v.src) v.src = v.dataset.src;
+  v.play().catch(() => {});
+}), {threshold: .35});
+if (!matchMedia('(prefers-reduced-motion:reduce)').matches) document.querySelectorAll('.more video').forEach(v => seen.observe(v));
 </script>
 </body>
 </html>
