@@ -189,6 +189,9 @@ const STEPS = [
   {t: 'الحجز', note: 'غادي نتاصلو بيك فهاد الرقم باش نأكدو الحصة.', qs: []}
 ];
 const PRICE = '<div class="price"><div class="big">الساعة بأقل من<b>25 DH</b></div><div class="two-p"><div><b>950 DH</b>فالشهر</div><div><b>150 DH</b>التسجيل، مرة وحدة</div></div><p>5 حصص فالسيمانة، كل حصة ساعتين</p><p>10 بلايص فقط فكل مجموعة</p></div>';
+// Where the visitor came from, so the app can tell Facebook leads apart.
+const FROM = (location.search + ' ' + document.referrer).toLowerCase();
+const origin = /instagram|utm_source=ig/.test(FROM) ? 'Instagram' : /fbclid|facebook|utm_source=fb/.test(FROM) || /FBAN|FBAV/.test(navigator.userAgent) ? 'Facebook' : 'Direct';
 const $ = id => document.getElementById(id), f = $('f'), body = $('body'), err = $('err'), next = $('next'), back = $('back');
 const A = {}; let i = 0, open = 0, name = '', tel = '', busy = false;
 const label = q => (q.o.find(o => o[0] === A[q.n]) || [])[1] || '';
@@ -255,7 +258,7 @@ f.addEventListener('submit', async e => {
     + 'الاسم: ' + nm + '\nالهدف ديالي: ' + A.goal + '\nالمستوى: ' + A.level + '\nالتوقيت: ' + A.slot + ' (من الاثنين للجمعة)\nبغيت نبدا: ' + A.start + '\nالمدينة: ' + A.city + '\nفين وصلت: ' + A.ready;
   busy = true; next.textContent = 'صبر واحد الثانية…';
   let ok = false;
-  try { ok = (await (await fetch(API, {method: 'POST', body: JSON.stringify({...A, name: nm, phone: digits, website: f.website.value}), signal: AbortSignal.timeout(12000)})).json()).ok; } catch (x) {}
+  try { ok = (await (await fetch(API, {method: 'POST', body: JSON.stringify({...A, origin, name: nm, phone: digits, website: f.website.value}), signal: AbortSignal.timeout(12000)})).json()).ok; } catch (x) {}
   busy = false; finish(ok, 'https://wa.me/' + WA + '?text=' + encodeURIComponent(m));
 });
 // Saved: say so and offer WhatsApp as an extra. Not saved: WhatsApp is the way to send the request.
