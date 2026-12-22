@@ -18,9 +18,13 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .top{background:var(--tq);padding:calc(16px + env(safe-area-inset-top)) 20px 92px;text-align:center}
 .brand{font:800 22px var(--lat);letter-spacing:.5px;direction:ltr;display:inline-block;position:relative;color:#fff}
 .brand::after{content:"";position:absolute;top:-1px;right:-11px;width:8px;height:8px;border-radius:50%;background:var(--yl)}
-h1{margin:12px auto 10px;font-size:31px;font-weight:900;line-height:1.3;color:#fff}
-.big25{display:flex;align-items:center;justify-content:center;gap:9px;width:max-content;margin:8px auto 0;padding:3px 18px;border-radius:18px;background:var(--yl);color:var(--dk);font-size:26px;transform:rotate(-1.5deg)}
-.big25 b{font-size:42px;line-height:1.25}
+h1{margin:12px auto 10px;font-size:36px;font-weight:900;line-height:1.3;color:#fff}
+.jump{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:4px}
+.jump svg{width:28px;height:28px;stroke-width:3;color:var(--yl)}
+.from,.to{border-radius:16px;padding:7px 14px;white-space:nowrap}
+.from{border:2px dashed rgba(255,255,255,.75);font-size:22px}
+.to{background:var(--yl);color:var(--dk);font-size:27px;transform:rotate(-2deg)}
+.to b{font-size:34px;line-height:1}
 .top p{margin:0 auto;max-width:36ch;font-size:16px;font-weight:700;text-wrap:balance}
 .wrap{padding:0 12px calc(28px + env(safe-area-inset-bottom))}
 .card{background:#fff;border-radius:24px;max-width:520px;margin:-72px auto 0;padding:16px 14px;box-shadow:0 14px 34px rgba(6,47,44,.14);scroll-margin-top:10px}
@@ -135,19 +139,21 @@ button:focus-visible{outline:3px solid var(--dk);outline-offset:2px}
 .prof li svg{flex:none;width:24px;height:24px;color:var(--yl);stroke-width:3.2}
 .reel{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -12px;padding:0 12px 6px;scrollbar-width:none}
 .reel::-webkit-scrollbar{display:none}
-.reel video{flex:none;width:66%;max-width:270px;aspect-ratio:9/16;object-fit:cover;border-radius:20px;scroll-snap-align:center;background:#0b4a45}
+.reel figure{position:relative;flex:none;width:72%;max-width:290px;margin:0;scroll-snap-align:center}
+.reel video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:20px;background:#0b4a45}
+.reel figcaption{position:absolute;right:12px;bottom:12px;left:12px;background:var(--yl);color:var(--dk);border-radius:13px;padding:8px 12px;font-size:18px;font-weight:900;text-align:center}
 .cta{display:flex;align-items:center;justify-content:center;width:100%;margin-top:22px;border:0;border-radius:17px;min-height:62px;background:var(--yl);color:var(--dk);font-size:20px;font-weight:900;box-shadow:0 8px 20px rgba(255,201,60,.5)}
 .hp{position:absolute;right:-9999px;width:1px;height:1px;overflow:hidden}
 footer{max-width:520px;margin:18px auto 0;text-align:center;color:var(--mut);font-size:14px;font-weight:700}
-@media (max-width:350px){h1{font-size:26px}.big25{font-size:21px}.big25 b{font-size:34px}.two{grid-template-columns:1fr}}
+@media (max-width:350px){h1{font-size:30px}.from{font-size:18px}.to{font-size:21px}.to b{font-size:27px}.two{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand">Talkify</div>
-  <h1>هضر بالألمانية بأقل من <span class="big25"><b class="lat">25 DH</b> للساعة</span></h1>
-  <p>من الصفر، فقسم حقيقي ف <span class="lat">Témara</span>. والحصة الأولى فابور.</p>
+  <h1><span class="jump"><span class="from">من الصفر</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="to">حتى لـ <b class="lat">B1</b></span></span> ف 6 شهور</h1>
+  <p>تبدا بلا حتى كلمة، وتوصل تهضر بالألمانية. الساعة بأقل من <span class="lat">25 DH</span>، والحصة الأولى فابور.</p>
 </header>
 <div class="wrap">
 <main class="card" id="card">
@@ -167,7 +173,7 @@ footer{max-width:520px;margin:18px auto 0;text-align:center;color:var(--mut);fon
   <div class="prof"><video muted loop playsinline preload="none" poster="rhero.jpg" data-src="rhero.mp4" aria-label="الأستاذ كيشرح قدام القسم"></video><div><h2>الأستاذ معاك خطوة بخطوة</h2><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>كيشرح ليك الألمانية بالدارجة</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>كيبدا معاك من الصفر</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>كيهضرك من أول حصة</li></ul></div></div>
   <h2>شوف القسم من الداخل</h2>
   <p class="sub">فيديوهات حقيقية من الحصص ديالنا ف <span class="lat">Témara</span>.</p>
-  <div class="reel" tabindex="0" role="group" aria-label="فيديوهات من القسم"><video muted loop playsinline preload="none" poster="rpoint.jpg" data-src="rpoint.mp4" aria-label="الأستاذ كيشرح للقسم"></video><video muted loop playsinline preload="none" poster="rboard.jpg" data-src="rboard.mp4" aria-label="تلامذة كيكتبو فالسبورة"></video><video muted loop playsinline preload="none" poster="rprof.jpg" data-src="rprof.mp4" aria-label="الأستاذ كيكتب فالسبورة"></video><video muted loop playsinline preload="none" poster="rstart.jpg" data-src="rstart.mp4" aria-label="تلامذة فالحصة"></video><video muted loop playsinline preload="none" poster="rphone.jpg" data-src="rphone.mp4" aria-label="المراجعة فالتيليفون"></video></div>
+  <div class="reel" tabindex="0" role="group" aria-label="فيديوهات من القسم"><figure><video muted loop playsinline preload="none" poster="n1.jpg" data-src="n1.mp4" aria-label="تلامذة كيكتبو فالسبورة"></video><figcaption>كتطلع للسبورة وكتكتب</figcaption></figure><figure><video muted loop playsinline preload="none" poster="n3.jpg" data-src="n3.mp4" aria-label="الأستاذ كيتبع التلامذة"></video><figcaption>الأستاذ كيدوز عندك</figcaption></figure><figure><video muted loop playsinline preload="none" poster="n2.jpg" data-src="n2.mp4" aria-label="تلامذة كيديرو التمارين"></video><figcaption>تمارين باش تثبت</figcaption></figure></div>
   <button type="button" class="cta" id="cta">حجز الحصة التجريبية فابور</button>
 </section>
 <footer><span class="lat">Talkify</span> · مركز اللغة الألمانية · <span class="lat">Témara</span></footer>
