@@ -252,7 +252,7 @@ function viewHome(sum) {
 
     <h3 class="sec">Mes tâches <span class="count">touche une case</span></h3>
     <div class="cases">
-      ${casesHtml}
+      ${leadsCase()}${casesHtml}
     </div>
 
     <h3 class="sec">📝 Rapport du jour <button class="link" id="openJournal">Journal ${ic("chev", 16)}</button></h3>
@@ -267,6 +267,7 @@ function viewHome(sum) {
   `;
   $("#openJournal").onclick = journalSheet;
   $("#view").querySelectorAll("[data-case]").forEach(c => c.onclick = () => caseSheet(c.dataset.case));
+  $("#leadsCase").onclick = () => prospectCase("web");
   $("#openReport").onclick = () => reportSheet("day");
   $("#homePlus").onclick = () => studentForm();
   $("#view").querySelectorAll("[data-jump]").forEach(k => k.onclick = () => { state.stuFilter = k.dataset.jump; state.stuGroup = ""; go("students"); });
@@ -485,6 +486,11 @@ async function attestationPDF(kind, s, R) {
   else await shareOrDownload(doc.output("blob"), fname);
 }
 
+/* ---------- Leads du formulaire (Facebook → site) : même case pour l'admin et la responsable ---------- */
+function leadsCase() {
+  const all = data.prospects.filter(p => p.source === "Site web"), n = all.filter(p => p.status === "Nouveau" && !p.lastContact).length;
+  return `<button class="case ${n ? "k-red" : "k-soft"}" id="leadsCase"><span class="c-row"><span class="c-ic">${ic("target", 18)}</span><span class="c-n">${n}</span></span><span class="c-t">Leads Facebook</span><span class="c-s">${n ? "à contacter" : "tous contactés"} · ${all.length} au total</span><span class="c-foot"><span>&nbsp;</span><span class="c-go">Voir ${ic("chev", 14, 2.6)}</span></span></button>`;
+}
 /* ---------- Une case = une tâche, avec ce qu'il faut faire ---------- */
 const CASES = {
   pay: { title: "Encaisser les paiements", icon: "wallet", how: ["Envoie le Message de rappel 💬", "Note la réponse (Va payer, Pas de réponse…)", "Quand l'élève paie, touche 💰 et confirme"] },
@@ -564,7 +570,7 @@ function viewAdminHome(sum) {
 
     <h3 class="sec">Vue d'ensemble <span class="count">touche une case</span></h3>
     <div class="cases">
-      ${aBox("paytoday", "k-teal", "wallet", "Encaissé aujourd'hui", paysToday.length, fmtDH(r.payAmount), "")}
+      ${leadsCase()}${aBox("paytoday", "k-teal", "wallet", "Encaissé aujourd'hui", paysToday.length, fmtDH(r.payAmount), "")}
       ${aBox("owe", sum.late.length ? "k-red" : "k-dark", "alert", "Reste à récupérer", col.people, fmtDH(col.total), "")}
       ${aBox("att", attPending ? "k-orange" : "k-dark", "check", "Présence aujourd'hui", presTot, "", `${absTot} absent(s)${attPending ? " · " + attPending + " appel(s) en attente" : ""}`)}
       ${aBox("resp", "k-yel", "clipboard", "Travail de la responsable", T.pct + "%", "", `${T.done}/${T.total} tâches · ${contacts.length} contact(s)`)}
@@ -584,6 +590,7 @@ function viewAdminHome(sum) {
       <div><b>${r.newProspects}</b><small>Nouveaux prospects</small></div>
     </div>
   `;
+  $("#leadsCase").onclick = () => prospectCase("web");
   $("#openReportA").onclick = () => reportSheet("day");
   $("#view").querySelectorAll("[data-a]").forEach(b => b.onclick = () => adminCase(b.dataset.a, sum));
   $("#view").querySelectorAll("[data-jump]").forEach(k => k.onclick = () => go("finance"));
@@ -1133,15 +1140,15 @@ const isRelance = p => p.nextFollow && p.nextFollow <= TODAY() && !["Inscrit", "
 function prospectRow(p) {
   const late = isRelance(p);
   return `<div class="item" data-pro="${p.id}"><div class="av">${initials(p.name || "?")}</div>
-    <div class="mid"><div class="nm">${esc(p.name || "Sans nom")}</div><div class="meta">${esc(p.phone || "Pas de numéro")} · ${esc(p.level || "")} · ${esc(p.source || "")}${p.slot ? " · ⏰ " + esc(p.slot) : ""}</div>
-    <div style="margin-top:4px"><span class="chip ${p.status === "Inscrit" ? "st-ok" : p.status === "Perdu" ? "st-off" : "st-soon"}">${esc(p.status)}</span>${late ? ` <span class="chip st-late">Relance ${p.nextFollow < TODAY() ? "en retard" : "aujourd'hui"}</span>` : p.nextFollow && !["Inscrit", "Perdu"].includes(p.status) ? ` <span class="chip st-missing">Relance ${fmtDate(p.nextFollow)}</span>` : ""}</div></div>
+    <div class="mid"><div class="nm">${esc(p.name || "Sans nom")}</div><div class="meta">${esc(p.phone || "Pas de numéro")} · ${esc(p.level || "")} · ${esc(p.origin || p.source || "")}</div>
+    <div style="margin-top:4px">${p.slot ? `<span class="chip st-ok">⏰ ${esc(p.slot)}</span> ` : ""}<span class="chip ${p.status === "Inscrit" ? "st-ok" : p.status === "Perdu" ? "st-off" : "st-soon"}">${esc(p.status)}</span>${late ? ` <span class="chip st-late">Relance ${p.nextFollow < TODAY() ? "en retard" : "aujourd'hui"}</span>` : p.nextFollow && !["Inscrit", "Perdu"].includes(p.status) ? ` <span class="chip st-missing">Relance ${fmtDate(p.nextFollow)}</span>` : ""}</div></div>
     <div class="end"><button class="wa y" data-offer="${p.id}" title="Proposer une offre">✨</button>${waBtn(p.phone, proMsg(p), "prospect", p.id, "Relance · " + p.status)}</div></div>`;
 }
 const PCASES = [
   { k: "relance", t: "À relancer aujourd'hui", icon: "alert", cls: n => n ? "k-red" : "k-soft", f: isRelance,
     how: ["Envoie le Message 💬 (il est déjà écrit selon l'étape)", "Note la réponse", "Choisis la date de la prochaine relance"] },
-  { k: "web", t: "Site web", icon: "target", cls: () => "k-yel", f: p => p.source === "Site web",
-    how: ["Ces personnes ont rempli le formulaire du site", "Leurs réponses (horaire, objectif, niveau) sont dans la « Note »", "Appelle ou envoie le Message 💬 le plus vite possible"] },
+  { k: "web", t: "Leads Facebook", icon: "target", cls: () => "k-yel", f: p => p.source === "Site web",
+    how: ["Ces personnes ont rempli le formulaire du site (depuis Facebook)", "Leurs réponses (horaire, objectif, niveau) sont dans la « Note »", "Appelle ou envoie le Message 💬 le plus vite possible"] },
   { k: "Nouveau", t: "Nouveaux", icon: "userPlus", cls: () => "k-teal", f: p => p.status === "Nouveau",
     how: ["Premier contact : présente Talkify", "Demande la langue et l'horaire qui lui convient", "S'il/elle est intéressé(e) → statut « Intéressé »"] },
   { k: "Intéressé", t: "Intéressés", icon: "target", cls: () => "k-yel", f: p => p.status === "Intéressé",
@@ -1197,7 +1204,7 @@ function prospectCase(k) {
 function prospectSheet(p) {
   if (!p) return;
   sheet(`<h2>${esc(p.name || "Sans nom")}</h2><div class="sub">${esc(p.phone || "Pas de numéro")}</div>
-    <div class="kv"><span>Statut</span><b>${esc(p.status)}</b><span>Source</span><b>${esc(p.source || "—")}</b><span>Niveau</span><b>${esc(p.level || "—")}</b>
+    <div class="kv"><span>Statut</span><b>${esc(p.status)}</b><span>Source</span><b>${esc(p.source || "—")}${p.origin ? " · " + esc(p.origin) : ""}</b><span>Niveau</span><b>${esc(p.level || "—")}</b>
     <span>Mode</span><b>${esc(p.mode || "—")}</b><span>Objectif</span><b>${p.goal ? GOALS[p.goal].label : "— à demander"}</b><span>Prochaine relance</span><b>${fmtDate(p.nextFollow)}</b>${p.notes ? `<span>Note</span><b style="font-weight:500">${esc(p.notes)}</b>` : ""}</div>
     <label class="f">Changer le statut</label><div class="filters" id="pst">${PSTAT.map(s => `<button data-s="${s}" class="${p.status === s ? "on" : ""}">${s}</button>`).join("")}</div>
     <button class="btn yel block" id="pOffer" style="margin-top:12px">✨ Proposer une offre (Message prêt)</button>
